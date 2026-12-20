@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: vertex
+  config:
+    import: optional:file:.env[.properties]
+github:
+  token: ${GITHUB_TOKEN}
+
+
+
