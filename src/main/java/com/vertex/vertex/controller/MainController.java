@@ -1,27 +1,44 @@
 package com.vertex.vertex.controller;
 
-import com.vertex.vertex.service.GithubHandlerService;
-import org.springframework.beans.factory.annotation.Value;
+import com.vertex.vertex.dto.KeyValueItem;
+import com.vertex.vertex.service.DeployService;
+import com.vertex.vertex.service.NameService;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
+import java.util.List;
 
 @RestController
 public class MainController {
-    GithubHandlerService githubHandlerService;
-    MainController(GithubHandlerService githubHandlerService) {
-        this.githubHandlerService = githubHandlerService;
+    private final DeployService deployService;
+    private final NameService nameService;
+    MainController(DeployService deployService, NameService nameService) {
+        this.deployService = deployService;
+        this.nameService = nameService;
     }
 
-    @Value("${github.token}")
-    private String githubtoken;
+    // how to get this?
+    String userEmail;
 
-    @GetMapping("/api/clone")
-    public String cloneFromGithub(@RequestParam String url) throws IOException {
-        githubHandlerService.cloneRepo(url,githubtoken);
+    @GetMapping("/api/deploy")
+    public String deployFromGithub(@RequestParam("repoUrl") String repoUrl,
+                                   @RequestParam("projectName") String projectName,
+                                   @RequestParam("techStack") String techStack,
+                                   @RequestParam("environmentVariables") List<KeyValueItem> envVars
+                                   ) throws IOException, InterruptedException {
+        deployService.deployProject(userEmail,projectName,repoUrl,techStack,envVars);
         return "done";
+    }
+
+    @GetMapping("/api/verifyname")
+    public boolean verifyName(@RequestParam("name") String name){
+        return nameService.verifyName(name);
+    }
+
+    @GetMapping("/api/reserve")
+    public boolean reserveName(@RequestParam("name") String name){
+        return nameService.reserveName(name,userEmail);
     }
 }

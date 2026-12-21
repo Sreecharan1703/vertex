@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Test Runner - Step 2</title>
+</head>
+<body>
+  <h3>Step 2: Select Tech Stack</h3>
+  <form id="step2Form">
+    <label>GitHub Repo URL:<br>
+      <input type="url" id="repoUrl" name="repoUrl" required size="50">
+    </label>
+    <br><br>
+
+    <label>Tech Stack:<br>
+      <select id="stack" name="stack" required>
+        <option value="">-- Select --</option>
+        <option value="SPRING_BOOT_MAVEN">Spring Boot (Maven)</option>
+        <option value="SPRING_BOOT_GRADLE">Spring Boot (Gradle)</option>
+        <option value="NODE_EXPRESS">Node.js / Express</option>
+        <option value="PYTHON_DJANGO">Python / Django</option>
+        <option value="PYTHON_FLASK">Python / Flask</option>
+        <option value="PYTHON_FASTAPI">Python / FastAPI</option>
+        <option value="STATIC_VITE_REACT">Static / Vite / React</option>
+      </select>
+    </label>
+    <br><br>
+
+    <button type="submit">Run</button>
+    <a href="index.html">Back</a>
+  </form>
+
+  <pre id="result"></pre>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const initialUrl = params.get("repoUrl");
+    if (initialUrl) {
+      document.getElementById("repoUrl").value = initialUrl;
+    }
+
+    const form = document.getElementById("step2Form");
+    const result = document.getElementById("result");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const repoUrl = document.getElementById("repoUrl").value.trim();
+      const stack = document.getElementById("stack").value;
+
+      result.textContent = "Running stack job...";
+      try {
+        const res = await fetch("/api/jobs/stack", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ repoUrl, stack })
+        });
+        const text = await res.text();
+        result.textContent = `Status ${res.status}:\n${text}`;
+      } catch (err) {
+        result.textContent = `Error: ${err.message}`;
+      }
+    });
+  </script>
+</body>
+</html>

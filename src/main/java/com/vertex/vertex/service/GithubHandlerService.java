@@ -8,9 +8,7 @@ import java.util.Map;
 
 @Service
 public class GithubHandlerService {
-    private final Path targetDir = Path.of("userproject");
-
-    public void cloneRepo(String repoUrl, String githubToken) throws IOException {
+    public void cloneRepo(String repoUrl, String githubToken, Path targetDir) throws IOException {
         Path askPassScript = Files.createTempFile("git-askpass-", ".sh");
         Files.writeString(
                 askPassScript,

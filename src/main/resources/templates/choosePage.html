@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Test Runner - Step 1</title>
+</head>
+<body>
+  <h3>Step 1: Repo &amp; Docker Check</h3>
+  <form id="step1Form">
+    <label>GitHub Repo URL:<br>
+      <input type="url" id="repoUrl" name="repoUrl" required placeholder="https://github.com/owner/repo.git" size="50">
+    </label>
+    <br><br>
+
+    <label><input type="radio" name="dockerMode" value="yes" checked> Implemented Docker (has Dockerfile)</label><br>
+    <label><input type="radio" name="dockerMode" value="no"> No Docker (pick stack next)</label>
+    <br><br>
+
+    <button type="submit">Continue</button>
+  </form>
+
+  <pre id="result"></pre>
+
+  <script>
+    const form = document.getElementById("step1Form");
+    const result = document.getElementById("result");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const repoUrl = document.getElementById("repoUrl").value.trim();
+      const mode = document.querySelector('input[name="dockerMode"]:checked').value;
+
+      if (mode === "no") {
+        window.location.href = `stack.html?repoUrl=${encodeURIComponent(repoUrl)}`;
+        return;
+      }
+
+      result.textContent = "Running Docker build/run...";
+      try {
+        const res = await fetch("/api/jobs/docker", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ repoUrl })
+        });
+        const text = await res.text();
+        result.textContent = `Status ${res.status}:\n${text}`;
+      } catch (err) {
+        result.textContent = `Error: ${err.message}`;
+      }
+    });
+  </script>
+</body>
+</html>
