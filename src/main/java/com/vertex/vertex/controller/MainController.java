@@ -20,7 +20,7 @@ public class MainController {
     }
 
     // how to get this?
-    String userEmail;
+    String userEmail = "admin@gmail.com";
 
     @GetMapping("/api/deploy")
     public String deployFromGithub(@RequestParam("repoUrl") String repoUrl,
@@ -35,11 +35,12 @@ public class MainController {
     }
 
     @GetMapping("/api/verifyname")
-    public boolean verifyName(@RequestParam("name") String name){
-        return nameService.verifyName(name);
+    public boolean isNameAvailable(@RequestParam("name") String name){
+        // if name is present in db, it is not available to claim.
+        return !nameService.verifyName(name);
     }
 
-    @GetMapping("/api/reserve")
+    @GetMapping("/api/reservename")
     public boolean reserveName(@RequestParam("name") String name){
         return nameService.reserveName(name,userEmail);
     }

@@ -21,7 +21,6 @@ public class NameService {
         return projectNamesRepo.existsByProjectName(name);
     }
 
-    @Transactional
     public boolean reserveName(String name,String email){
         if(verifyName(name)){
             return false;
