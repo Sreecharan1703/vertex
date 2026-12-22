@@ -1,11 +1,10 @@
 package com.vertex.vertex.entity;
 
 import com.vertex.vertex.dto.KeyValueItem;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.util.List;
 
@@ -19,7 +18,11 @@ public class UserProjects {
     String email;
     String repoUrl;
     String techStack;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "json")
     List<KeyValueItem> environmentVariables;
+
     int listeningPortNumber;
 
     public UserProjects(String userEmail, String projectName, String repoUrl, String techStack, List<KeyValueItem> envVars,int listeningPortNumber) {
