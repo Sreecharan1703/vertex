@@ -73,6 +73,7 @@ public class DockerComposeService {
     public CommandResult runCompose(
             Path projectDir,
             Path composeFile,
+            Path overrideFile, // nullable: pass writeComposePortOverride(...) result when overriding
             String projectName,
             Map<String, String> envVars,
             Duration timeout,
@@ -86,15 +87,24 @@ public class DockerComposeService {
         cmd.add(projectName);
         cmd.add("-f");
         cmd.add(composeFile.toAbsolutePath().normalize().toString());
+
+        if (overrideFile != null && Files.exists(overrideFile)) {
+            cmd.add("-f");
+            cmd.add(overrideFile.toAbsolutePath().normalize().toString());
+        }
+
         cmd.addAll(List.of(composeArgs));
 
         ProcessBuilder pb = new ProcessBuilder(cmd);
         pb.directory(projectDir.toAbsolutePath().normalize().toFile());
         pb.redirectErrorStream(true);
 
-        // Inject env vars for ${VAR} interpolation inside compose.yaml
         if (envVars != null && !envVars.isEmpty()) {
-            pb.environment().putAll(envVars);
+            for (Map.Entry<String, String> entry : envVars.entrySet()) {
+                if (entry.getKey() != null && !entry.getKey().isBlank()) {
+                    pb.environment().put(entry.getKey().trim(), entry.getValue() == null ? "" : entry.getValue());
+                }
+            }
         }
 
         Process process = pb.start();
@@ -111,4 +121,33 @@ public class DockerComposeService {
 
         return new CommandResult(process.exitValue(), output);
     }
+
+    public Path writeComposePortOverride(
+            Path composeDir,
+            String serviceName,
+            int containerPort,
+            int allocatedPortNumber
+    ) throws IOException {
+        if (allocatedPortNumber < 20000 || allocatedPortNumber > 29999) {
+            throw new IllegalArgumentException("allocatedPortNumber out of range: " + allocatedPortNumber);
+        }
+        if (serviceName == null || serviceName.isBlank()) {
+            throw new IllegalArgumentException("serviceName is required");
+        }
+
+        Path normalizedDir = composeDir.toAbsolutePath().normalize();
+        Files.createDirectories(normalizedDir);
+
+        String yaml = """
+        services:
+          %s:
+            ports: !override
+              - "%d:%d"
+        """.formatted(serviceName.trim(), allocatedPortNumber, containerPort);
+
+        Path overridePath = normalizedDir.resolve(".vertex.compose.override.yml");
+        Files.writeString(overridePath, yaml, StandardCharsets.UTF_8);
+        return overridePath;
+    }
+
 }

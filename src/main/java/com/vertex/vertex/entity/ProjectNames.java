@@ -1,7 +1,6 @@
 package com.vertex.vertex.entity;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
@@ -14,4 +13,7 @@ public class ProjectNames {
     @Id
     String email;
     String projectName;
+
+    @Column(unique = true)
+    int allocatedPortNumber;
 }

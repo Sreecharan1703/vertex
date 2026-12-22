@@ -20,13 +20,15 @@ public class UserProjects {
     String repoUrl;
     String techStack;
     List<KeyValueItem> environmentVariables;
+    int listeningPortNumber;
 
-    public UserProjects(String userEmail, String projectName, String repoUrl, String techStack, List<KeyValueItem> envVars) {
+    public UserProjects(String userEmail, String projectName, String repoUrl, String techStack, List<KeyValueItem> envVars,int listeningPortNumber) {
         this.email = userEmail;
         this.projectName = projectName;
         this.repoUrl = repoUrl;
         this.techStack = techStack;
         this.environmentVariables = envVars;
+        this.listeningPortNumber = listeningPortNumber;
     }
 
     public UserProjects() {}

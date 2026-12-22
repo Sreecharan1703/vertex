@@ -26,9 +26,11 @@ public class MainController {
     public String deployFromGithub(@RequestParam("repoUrl") String repoUrl,
                                    @RequestParam("projectName") String projectName,
                                    @RequestParam("techStack") String techStack,
-                                   @RequestParam("environmentVariables") List<KeyValueItem> envVars
+                                   @RequestParam("environmentVariables") List<KeyValueItem> envVars,
+                                   @RequestParam("listeningPortNumber") int listeningPostNumber
                                    ) throws IOException, InterruptedException {
-        deployService.deployProject(userEmail,projectName,repoUrl,techStack,envVars);
+        deployService.deployProject(userEmail,projectName,repoUrl,techStack,envVars,listeningPostNumber);
+        //before giving a option to select name, force users to convert ports like 8080:8080 to ${APP_PORT}:8080. so i will override APP_PORT later
         return "done";
     }
 

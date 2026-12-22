@@ -24,8 +24,8 @@ public class DeployService {
     private String githubtoken;
     private final Path targetDir = Path.of("userproject").toAbsolutePath().normalize();
 
-    public void deployProject(String userEmail, String projectName, String repoUrl, String techStack, List<KeyValueItem> envVars) throws IOException, InterruptedException {
-        UserProjects userProjects = new UserProjects(userEmail,projectName,repoUrl,techStack,envVars);
+    public void deployProject(String userEmail, String projectName, String repoUrl, String techStack, List<KeyValueItem> envVars,int listeningPortNumber) throws IOException, InterruptedException {
+        UserProjects userProjects = new UserProjects(userEmail,projectName,repoUrl,techStack,envVars,listeningPortNumber);
         implementProject(userProjects);
     }
 

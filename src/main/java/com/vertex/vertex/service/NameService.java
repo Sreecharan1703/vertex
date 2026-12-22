@@ -6,12 +6,16 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.concurrent.atomic.AtomicInteger;
+
 @Service
 public class NameService {
     private final ProjectNamesRepo projectNamesRepo;
     NameService(ProjectNamesRepo projectNamesRepo) {
         this.projectNamesRepo = projectNamesRepo;
     }
+
+    private static final AtomicInteger openHostPort = new AtomicInteger(20001);
 
     public boolean verifyName(String name){
         return projectNamesRepo.existsByProjectName(name);
@@ -23,12 +27,17 @@ public class NameService {
             return false;
         }
         try{
-            ProjectNames projectNames = new ProjectNames(email,name);
+            int allocatedPort = openHostPort.getAndIncrement();
+            ProjectNames projectNames = new ProjectNames(email,name,allocatedPort);
             projectNamesRepo.saveAndFlush(projectNames);
             return true;
         }
         catch(DataIntegrityViolationException e){
             return false;
         }
+    }
+
+    public int getAllocatedPortNumber(String name){
+        return projectNamesRepo.getAllocatedPortNumberByProjectName(name);
     }
 }
