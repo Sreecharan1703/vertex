@@ -1,11 +1,10 @@
 package com.vertex.vertex.controller;
 
+import com.vertex.vertex.dto.DeployRequest;
 import com.vertex.vertex.dto.KeyValueItem;
 import com.vertex.vertex.service.DeployService;
 import com.vertex.vertex.service.NameService;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
 import java.util.List;
@@ -22,16 +21,13 @@ public class MainController {
     // how to get this?
     String userEmail = "admin@gmail.com";
 
-    @GetMapping("/api/deploy")
-    public String deployFromGithub(@RequestParam("repoUrl") String repoUrl,
-                                   @RequestParam("projectName") String projectName,
-                                   @RequestParam("techStack") String techStack,
-                                   @RequestParam("environmentVariables") List<KeyValueItem> envVars,
-                                   @RequestParam("listeningPortNumber") int listeningPostNumber
+    @PostMapping("/api/deploy")
+    public void deployFromGithub(@RequestBody DeployRequest request
                                    ) throws IOException, InterruptedException {
-        deployService.deployProject(userEmail,projectName,repoUrl,techStack,envVars,listeningPostNumber);
+        // if repoUrl doesn't end with ".git" , then we need to say user
+
+        deployService.deployProject(userEmail,request);
         //before giving a option to select name, force users to convert ports like 8080:8080 to ${APP_PORT}:8080. so i will override APP_PORT later
-        return "done";
     }
 
     @GetMapping("/api/verifyname")

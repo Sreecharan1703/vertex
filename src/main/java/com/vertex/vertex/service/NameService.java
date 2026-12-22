@@ -6,6 +6,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Service
@@ -36,7 +37,13 @@ public class NameService {
         }
     }
 
-    public int getAllocatedPortNumber(String name){
-        return projectNamesRepo.getAllocatedPortNumberByProjectName(name);
+    public int getAllocatedPortNumber(String name) throws RuntimeException{
+        Optional<Integer> result = projectNamesRepo.getAllocatedPortNumberByProjectName(name);
+        if(result.isPresent()){
+            return result.get();
+        }
+        else{
+            throw new RuntimeException("allocated port number not found with given projectName");
+        }
     }
 }

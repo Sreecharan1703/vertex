@@ -1,5 +1,6 @@
 package com.vertex.vertex.service;
 
+import com.vertex.vertex.dto.DeployRequest;
 import com.vertex.vertex.dto.KeyValueItem;
 import com.vertex.vertex.entity.Projects;
 import com.vertex.vertex.entity.UserProjects;
@@ -31,14 +32,15 @@ public class DeployService {
     private String githubtoken;
     private final Path targetDir = Path.of("userproject").toAbsolutePath().normalize();
 
-    public void deployProject(String userEmail, String projectName, String repoUrl, String techStack, List<KeyValueItem> envVars,int listeningPortNumber) throws IOException, InterruptedException {
-        UserProjects userProjects = new UserProjects(userEmail,projectName,repoUrl,techStack,envVars,listeningPortNumber);
-        userProjectsRepo.save(userProjects);
+    public void deployProject(String userEmail,DeployRequest deployRequest) throws IOException, InterruptedException {
+        UserProjects userProjects = new UserProjects(userEmail,deployRequest);
+        //userProjectsRepo.save(userProjects);
         //job queue.
         // then remove this row from DB and retrieve userProjects.
         implementProject(userProjects);
-        Projects projects = new Projects(projectName,userEmail,envVars);
-        projectsRepo.save(projects);
+        // save the project into DB afterwards
+//        Projects projects = new Projects(projectName,userEmail,envVars);
+//        projectsRepo.save(projects);
     }
 
     public void implementProject(UserProjects userProjects) throws IOException, RuntimeException, InterruptedException {

@@ -1,11 +1,13 @@
 package com.vertex.vertex.entity;
 
+import com.vertex.vertex.dto.DeployRequest;
 import com.vertex.vertex.dto.KeyValueItem;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -32,6 +34,17 @@ public class UserProjects {
         this.techStack = techStack;
         this.environmentVariables = envVars;
         this.listeningPortNumber = listeningPortNumber;
+    }
+
+    public UserProjects(String userEmail, DeployRequest deployRequest) {
+        this.email = userEmail;
+        this.repoUrl = deployRequest.repoUrl();
+        this.projectName = deployRequest.projectName();
+        this.techStack = deployRequest.techStack();
+        this.listeningPortNumber = deployRequest.listeningPortNumber();
+        this.environmentVariables = deployRequest.environmentVariables() == null
+                ? new ArrayList<>()
+                : new ArrayList<>(deployRequest.environmentVariables());
     }
 
     public UserProjects() {}
