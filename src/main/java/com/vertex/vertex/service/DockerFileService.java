@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 public class DockerFileService {
     public void makeDockerFile(UserProjects userProjects, Path targetDir) throws IOException {
         String techStack =  userProjects.getTechStack();
-        Path generatedDockerfile = targetDir.resolve(".vertex.Dockerfile");
+        Path generatedDockerfile = targetDir.resolve("Dockerfile");
 
         Files.writeString(
                 generatedDockerfile,

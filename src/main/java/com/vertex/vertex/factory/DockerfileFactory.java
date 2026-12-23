@@ -11,36 +11,32 @@ public final class DockerfileFactory {
 
         return switch (techStack.trim().toUpperCase()) {
             case "SPRING_BOOT_MAVEN" -> """
-                FROM eclipse-temurin:21-jdk AS build
+                FROM maven:3.9-eclipse-temurin-21 AS build
                 WORKDIR /app
                 COPY pom.xml .
-                COPY mvnw* .
-                COPY .mvn .mvn
-                RUN chmod +x mvnw 2>/dev/null || true
-                RUN if [ -f ./mvnw ]; then ./mvnw -q -DskipTests dependency:go-offline; else mvn -q -DskipTests dependency:go-offline; fi
+                RUN mvn -B -q -DskipTests dependency:go-offline || true
                 COPY src ./src
-                RUN if [ -f ./mvnw ]; then ./mvnw -q -DskipTests package; else mvn -q -DskipTests package; fi
+                RUN mvn -B -q -DskipTests clean package
+                RUN cp "$(ls target/*.jar | grep -v -- '-plain.jar' | head -n 1)" /app/app.jar
 
                 FROM eclipse-temurin:21-jre
                 WORKDIR /app
-                COPY --from=build /app/target/*.jar app.jar
+                COPY --from=build /app/app.jar app.jar
                 EXPOSE 8080
                 ENTRYPOINT ["java", "-jar", "app.jar"]
                 """;
 
             case "SPRING_BOOT_GRADLE" -> """
-                FROM eclipse-temurin:21-jdk AS build
+                FROM gradle:8-jdk21 AS build
                 WORKDIR /app
-                COPY build.gradle* settings.gradle* gradle* ./
-                COPY gradle ./gradle
-                RUN chmod +x gradlew 2>/dev/null || true
-                RUN if [ -f ./gradlew ]; then ./gradlew -q bootJar -x test --offline || ./gradlew -q bootJar -x test; fi
+                COPY build.gradle* settings.gradle* ./
                 COPY src ./src
-                RUN ./gradlew -q bootJar -x test
+                RUN gradle --no-daemon -q clean bootJar -x test
+                RUN cp "$(ls build/libs/*.jar | grep -v -- '-plain.jar' | head -n 1)" /app/app.jar
 
                 FROM eclipse-temurin:21-jre
                 WORKDIR /app
-                COPY --from=build /app/build/libs/*.jar app.jar
+                COPY --from=build /app/app.jar app.jar
                 EXPOSE 8080
                 ENTRYPOINT ["java", "-jar", "app.jar"]
                 """;
@@ -52,7 +48,7 @@ public final class DockerfileFactory {
                 RUN npm ci --omit=dev || npm install --omit=dev
                 COPY . .
                 EXPOSE 3000
-                CMD ["node", "server.js"]
+                CMD ["sh", "-c", "if [ -f server.js ]; then node server.js; elif [ -f index.js ]; then node index.js; else npm start; fi"]
                 """;
 
             case "PYTHON_FASTAPI" -> """
