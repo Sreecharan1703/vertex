@@ -150,4 +150,37 @@ public class DockerComposeService {
         return overridePath;
     }
 
+    public CommandResult stopDeployment(String composeProjectName)
+            throws IOException, InterruptedException {
+
+        ProcessBuilder pb = new ProcessBuilder(
+                "docker", "compose",
+                "-p", composeProjectName,
+                "down", "-v", "--rmi", "local", "--remove-orphans"
+        );
+        pb.redirectErrorStream(true);
+        return runProcess(pb, Duration.ofSeconds(60), "docker compose down");
+    }
+
+
+    private CommandResult runProcess(ProcessBuilder pb, Duration timeout, String label)
+            throws IOException, InterruptedException {
+
+        Process process = pb.start();
+        String output;
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+            output = reader.lines().collect(Collectors.joining("\n"));
+        }
+
+        boolean finished = process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS);
+        if (!finished) {
+            process.destroyForcibly();
+            return new CommandResult(-1, output + "\n[TIMEOUT] " + label + " exceeded " + timeout);
+        }
+
+        return new CommandResult(process.exitValue(), output);
+    }
+
+
 }

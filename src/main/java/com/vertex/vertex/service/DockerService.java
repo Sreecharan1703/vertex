@@ -72,4 +72,13 @@ public class DockerService {
             );
         }
     }
+
+    public void dropProject(String projectName) throws IOException, InterruptedException {
+        String safeId = DockerFileService.toSafeId(projectName);
+        String containerName = "vertex-run-" + safeId;
+        String imageTag = "vertex-app:" + safeId;
+
+        dockerFileService.stopDeployment(containerName, imageTag, true);
+        dockerComposeService.stopDeployment(safeId);
+    }
 }

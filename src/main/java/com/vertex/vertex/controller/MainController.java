@@ -30,6 +30,11 @@ public class MainController {
         //before giving a option to select name, force users to convert ports like 8080:8080 to ${APP_PORT}:8080. so i will override APP_PORT later
     }
 
+    @PostMapping("/api/drop")
+    public void dropProject(@RequestParam("projectName") String projectName) throws IOException, InterruptedException {
+        deployService.dropProject(projectName);
+    }
+
     @GetMapping("/api/verifyname")
     public boolean isNameAvailable(@RequestParam("name") String name){
         // if name is present in db, it is not available to claim.

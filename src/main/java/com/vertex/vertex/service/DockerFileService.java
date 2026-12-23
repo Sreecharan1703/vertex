@@ -13,16 +13,23 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
 
 @Service
 public class DockerFileService {
-    public void makeDockerFile(UserProjects userProjects, Path targetDir) throws IOException {
-        String techStack =  userProjects.getTechStack();
-        Path generatedDockerfile = targetDir.resolve("Dockerfile");
 
+    public void makeDockerFile(UserProjects userProjects, Path targetDir) throws IOException {
+        String techStack = userProjects.getTechStack();
+        Path normalizedDir = targetDir.toAbsolutePath().normalize();
+        Files.createDirectories(normalizedDir);
+
+        Path generatedDockerfile = normalizedDir.resolve("Dockerfile");
         Files.writeString(
                 generatedDockerfile,
                 DockerfileFactory.forStack(techStack),
@@ -30,28 +37,44 @@ public class DockerFileService {
         );
     }
 
+    public static String toSafeId(String deploymentId) {
+        if (deploymentId == null) {
+            throw new IllegalArgumentException("deploymentId is required");
+        }
+        String safeId = deploymentId.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "");
+        if (safeId.isBlank()) {
+            throw new IllegalArgumentException("Invalid deploymentId: " + deploymentId);
+        }
+        return safeId;
+    }
+
     public List<Path> findDockerfiles(Path root, int maxDepth) throws IOException {
         Set<String> ignoredDirs = Set.of(
                 ".git", "node_modules", "target", "build", "dist", ".venv", "venv", "__pycache__"
         );
 
-        try (var stream = Files.find(root, maxDepth, (path, attrs) -> {
-            if (!attrs.isRegularFile()) return false;
-            String name = path.getFileName().toString();
-            return name.equals("Dockerfile") || name.equals("docker-compose.yml") || name.equals("compose.yaml");
-        })) {
+        Path normalizedRoot = root.toAbsolutePath().normalize();
+        if (Files.notExists(normalizedRoot)) {
+            return List.of();
+        }
+
+        try (var stream = Files.find(normalizedRoot, maxDepth, (path, attrs) ->
+                attrs.isRegularFile() && path.getFileName().toString().equals("Dockerfile")
+        )) {
             return stream
                     .filter(path -> {
-                        for (Path part : root.relativize(path)) {
-                            if (ignoredDirs.contains(part.toString())) return false;
+                        for (Path part : normalizedRoot.relativize(path)) {
+                            if (ignoredDirs.contains(part.toString())) {
+                                return false;
+                            }
                         }
                         return true;
                     })
-                    .map(path -> root.relativize(path))
+                    .map(normalizedRoot::relativize)
+                    .sorted(Comparator.comparingInt(Path::getNameCount).thenComparing(Path::toString))
                     .toList();
         }
     }
-
 
     public CommandResult buildImage(
             Path contextDir,
@@ -117,10 +140,6 @@ public class DockerFileService {
         pb.directory(normalizedWorkDir.toFile());
         pb.redirectErrorStream(true);
 
-        if (envVars != null && !envVars.isEmpty()) {
-            pb.environment().putAll(envVars);
-        }
-
         return runProcess(pb, timeout, "docker run");
     }
 
@@ -150,7 +169,7 @@ public class DockerFileService {
             Duration buildTimeout
     ) throws IOException, InterruptedException {
 
-        String safeId = deploymentId.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "");
+        String safeId = toSafeId(deploymentId);
         String imageTag = "vertex-app:" + safeId;
         String containerName = "vertex-run-" + safeId;
 
@@ -188,22 +207,44 @@ public class DockerFileService {
         }
     }
 
+    public void stopByDeploymentId(String deploymentId, boolean removeImage)
+            throws IOException, InterruptedException {
+
+        String safeId = toSafeId(deploymentId);
+        stopDeployment("vertex-run-" + safeId, "vertex-app:" + safeId, removeImage);
+    }
+
     private CommandResult runProcess(ProcessBuilder pb, Duration timeout, String label)
             throws IOException, InterruptedException {
 
         Process process = pb.start();
-        String output;
-        try (var reader = new BufferedReader(
-                new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
-            output = reader.lines().collect(Collectors.joining("\n"));
-        }
+        StringBuffer output = new StringBuffer();
+
+        Thread outputReader = new Thread(() -> {
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    if (output.length() > 0) {
+                        output.append('\n');
+                    }
+                    output.append(line);
+                }
+            } catch (IOException ignored) {
+                // Stream closes when process exits or is destroyed on timeout
+            }
+        });
+        outputReader.setDaemon(true);
+        outputReader.start();
 
         boolean finished = process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS);
         if (!finished) {
             process.destroyForcibly();
+            outputReader.join(2000);
             return new CommandResult(-1, output + "\n[TIMEOUT] " + label + " exceeded " + timeout);
         }
 
-        return new CommandResult(process.exitValue(), output);
+        outputReader.join(2000);
+        return new CommandResult(process.exitValue(), output.toString());
     }
 }

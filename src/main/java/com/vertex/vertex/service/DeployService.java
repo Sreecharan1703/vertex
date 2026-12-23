@@ -62,8 +62,8 @@ public class DeployService {
         cleanupService.resetFolder(targetDir);
     }
 
-    public void dropProject(String projectName){
-        projectsRepo.deleteById(projectName);
-        // run compose down or file
+    public void dropProject(String projectName) throws IOException, InterruptedException {
+//        projectsRepo.deleteById(projectName);
+        dockerService.dropProject(projectName);
     }
 }
