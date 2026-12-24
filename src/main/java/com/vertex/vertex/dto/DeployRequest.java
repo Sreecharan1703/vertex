@@ -8,4 +8,8 @@ public record DeployRequest(
         String techStack,
         List<KeyValueItem> environmentVariables,
         int listeningPortNumber
-) {}
+) {
+    public DeployRequest withRepoUrl(String repoUrl) {
+        return new DeployRequest(repoUrl, projectName, techStack, environmentVariables, listeningPortNumber);
+    }
+}

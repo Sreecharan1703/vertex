@@ -4,10 +4,14 @@ import com.vertex.vertex.dto.DeployRequest;
 import com.vertex.vertex.dto.KeyValueItem;
 import com.vertex.vertex.service.DeployService;
 import com.vertex.vertex.service.NameService;
+import org.springframework.core.task.TaskRejectedException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 public class MainController {
@@ -22,12 +26,26 @@ public class MainController {
     String userEmail = "admin@gmail.com";
 
     @PostMapping("/api/deploy")
-    public void deployFromGithub(@RequestBody DeployRequest request
+    public ResponseEntity<Map<String, String>> deployFromGithub(@RequestBody DeployRequest request
                                    ) throws IOException, InterruptedException {
-        // if repoUrl doesn't end with ".git" , then we need to say user
+        // if repoUrl doesn't end with ".git" , then we need to add it
+        if(!(request.repoUrl().endsWith(".git"))){
+            request = request.withRepoUrl(request.repoUrl()+".git");
+        }
 
-        deployService.deployProject(userEmail,request);
-        //before giving a option to select name, force users to convert ports like 8080:8080 to ${APP_PORT}:8080. so i will override APP_PORT later
+        // ** before giving a option to select name, force users to convert ports like 8080:8080 to ${APP_PORT}:8080. so i will override APP_PORT later
+
+        try {
+            deployService.deployProject(userEmail,request);
+        } catch (TaskRejectedException ex) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(Map.of("error", "Deployment queue is full. Try again shortly."));
+        }
+
+        return ResponseEntity.accepted().body(Map.of(
+                "projectName", request.projectName(),
+                "status", "QUEUED"
+        ));
     }
 
     @PostMapping("/api/drop")

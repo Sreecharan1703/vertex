@@ -1,8 +1,8 @@
 package com.vertex.vertex.service;
 
 import com.vertex.vertex.dto.CommandResult;
+import com.vertex.vertex.dto.DeployRequest;
 import com.vertex.vertex.dto.LiveContainerDeployment;
-import com.vertex.vertex.entity.UserProjects;
 import com.vertex.vertex.factory.DockerfileFactory;
 import org.springframework.stereotype.Service;
 
@@ -24,8 +24,8 @@ import java.util.concurrent.TimeUnit;
 @Service
 public class DockerFileService {
 
-    public void makeDockerFile(UserProjects userProjects, Path targetDir) throws IOException {
-        String techStack = userProjects.getTechStack();
+    public void makeDockerFile(DeployRequest deployRequest, Path targetDir) throws IOException {
+        String techStack = deployRequest.techStack();
         Path normalizedDir = targetDir.toAbsolutePath().normalize();
         Files.createDirectories(normalizedDir);
 
