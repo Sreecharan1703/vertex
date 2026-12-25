@@ -28,7 +28,7 @@ public class NameService {
         }
         try{
             int allocatedPort = openHostPort.getAndIncrement();
-            ProjectNames projectNames = new ProjectNames(email,name,allocatedPort);
+            ProjectNames projectNames = new ProjectNames(name,email,allocatedPort);
             projectNamesRepo.saveAndFlush(projectNames);
             return true;
         }

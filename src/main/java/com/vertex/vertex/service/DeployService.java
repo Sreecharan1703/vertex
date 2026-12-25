@@ -38,6 +38,7 @@ public class DeployService {
     //        projectsRepo.save(projects);
         }
         catch(Exception e){
+            e.printStackTrace();
             throw new RuntimeException("error while deploying. contact club admins");
         }
     }

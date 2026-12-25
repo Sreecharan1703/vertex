@@ -11,8 +11,8 @@ import lombok.*;
 @ToString
 public class ProjectNames {
     @Id
-    String email;
     String projectName;
+    String email;
 
     @Column(unique = true)
     int allocatedPortNumber;
