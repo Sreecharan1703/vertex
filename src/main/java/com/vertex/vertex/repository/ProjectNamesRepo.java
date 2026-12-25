@@ -14,5 +14,4 @@ public interface ProjectNamesRepo extends JpaRepository<ProjectNames, String> {
 
     @Query("SELECT p.allocatedPortNumber FROM ProjectNames p WHERE p.projectName = :projectName")
     Optional<Integer> getAllocatedPortNumberByProjectName(@Param("projectName") String projectName);
-
 }

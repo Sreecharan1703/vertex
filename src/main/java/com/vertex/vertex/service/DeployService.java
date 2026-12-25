@@ -1,6 +1,7 @@
 package com.vertex.vertex.service;
 
 import com.vertex.vertex.dto.DeployRequest;
+import com.vertex.vertex.entity.Projects;
 import com.vertex.vertex.helper.FindRootFolder;
 import com.vertex.vertex.repository.ProjectsRepo;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,12 +35,11 @@ public class DeployService {
     public void deployProject(String userEmail,DeployRequest deployRequest) throws IOException, InterruptedException {
         try{
             implementProject(userEmail,deployRequest);
-    //        Projects projects = new Projects(projectName,userEmail,envVars);
-    //        projectsRepo.save(projects);
+            Projects projects = new Projects(deployRequest.projectName(), userEmail,deployRequest.environmentVariables());
+            projectsRepo.save(projects);
         }
         catch(Exception e){
-            e.printStackTrace();
-            throw new RuntimeException("error while deploying. contact club admins");
+            throw new RuntimeException("error while deploying. contact admins for support");
         }
     }
 
@@ -59,6 +59,6 @@ public class DeployService {
 
     public void dropProject(String projectName) throws IOException, InterruptedException {
         dockerService.dropProject(projectName);
-//        projectsRepo.deleteById(projectName);
+        projectsRepo.deleteById(projectName);
     }
 }

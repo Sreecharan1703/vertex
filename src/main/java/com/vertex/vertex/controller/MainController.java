@@ -2,8 +2,12 @@ package com.vertex.vertex.controller;
 
 import com.vertex.vertex.dto.DeployRequest;
 import com.vertex.vertex.dto.KeyValueItem;
+import com.vertex.vertex.dto.UserDetails;
+import com.vertex.vertex.entity.Users;
+import com.vertex.vertex.repository.UsersRepo;
 import com.vertex.vertex.service.DeployService;
 import com.vertex.vertex.service.NameService;
+import com.vertex.vertex.service.UsersService;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,9 +21,14 @@ import java.util.Map;
 public class MainController {
     private final DeployService deployService;
     private final NameService nameService;
-    MainController(DeployService deployService, NameService nameService) {
+    private final UsersService usersService;
+    private final UsersRepo usersRepo;
+
+    MainController(DeployService deployService, NameService nameService, UsersService usersService, UsersRepo usersRepo) {
         this.deployService = deployService;
         this.nameService = nameService;
+        this.usersService = usersService;
+        this.usersRepo = usersRepo;
     }
 
     // how to get this?
@@ -63,9 +72,9 @@ public class MainController {
     }
 
     @GetMapping("/api/verifyname")
-    public ResponseEntity<Map<String,String>> isNameAvailable(@RequestParam("name") String name){
+    public ResponseEntity<Map<String,String>> isNameAvailable(@RequestParam("projectName") String projectName){
         // if name is present in db, it is not available to claim.
-        boolean inDb = nameService.verifyName(name);
+        boolean inDb = nameService.verifyName(projectName);
         if(!inDb) return ResponseEntity.ok(Map.of(
                 "message","The Name is available to claim!"
         ));
@@ -75,13 +84,51 @@ public class MainController {
     }
 
     @GetMapping("/api/reservename")
-    public ResponseEntity<Map<String,String>> reserveName(@RequestParam("name") String name){
-        boolean reserved = nameService.reserveName(name,userEmail);
+    public ResponseEntity<Map<String,String>> reserveName(@RequestParam("projectName") String projectName){
+        if(!nameService.allowedToGetName(userEmail)){
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                    "error", "You Have reached the limit of Project Names. Delete any existing Names or contact admins to increase your limit."
+            ));
+        }
+
+        boolean reserved = nameService.reserveName(projectName,userEmail);
         if(reserved) return ResponseEntity.ok(Map.of(
                 "message","Congrats! the name is yours."
         ));
         else return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
                 "error", "Someone reserved the name just a moment ago. Good Luck with other name!. If issue persists, contact admins"
+        ));
+    }
+
+    @GetMapping("api/dropname")
+    public ResponseEntity<Map<String,String>> dropName(@RequestParam("projectName") String projectName){
+        boolean deleted = nameService.dropProjectName(projectName,userEmail);
+        if(deleted){
+            return ResponseEntity.ok(Map.of(
+                    "message","The Name is deleted successfully!"
+            ));
+        }
+        else return ResponseEntity.badRequest().body(Map.of(
+                "error", "Error in Deleting the Project Name. If issue persists, contact admins"
+        ));
+    }
+
+    @PostMapping("/api/register")
+    public ResponseEntity<Map<String,String>> registerUser(@RequestBody UserDetails userDetails){
+        if(usersService.userExists(userEmail)){
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
+                    "error", "User already exists!"
+            ));
+        }
+
+        boolean added = usersService.addUser(new Users(userDetails));
+
+        if(!added) return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+                "error", "error while registering user! try again. if issue persists, contact admins"
+        ));
+
+        return ResponseEntity.ok(Map.of(
+                "message","User has been successfully registered!"
         ));
     }
 }
