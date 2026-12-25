@@ -58,7 +58,7 @@ public class DeployService {
     }
 
     public void dropProject(String projectName) throws IOException, InterruptedException {
-//        projectsRepo.deleteById(projectName);
         dockerService.dropProject(projectName);
+//        projectsRepo.deleteById(projectName);
     }
 }

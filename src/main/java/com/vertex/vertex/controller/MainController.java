@@ -39,7 +39,7 @@ public class MainController {
             deployService.deployProject(userEmail,request);
         } catch (TaskRejectedException ex) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                    .body(Map.of("error", "Deployment queue is full. Try again shortly."));
+                    .body(Map.of("error", "Deployment queue is full. Try again few minutes later. If issue persists, contact me (Sreecharan Kesireddy)"));
         }
 
         return ResponseEntity.accepted().body(Map.of(
@@ -49,18 +49,39 @@ public class MainController {
     }
 
     @PostMapping("/api/drop")
-    public void dropProject(@RequestParam("projectName") String projectName) throws IOException, InterruptedException {
+    public ResponseEntity<Map<String,String>> dropProject(@RequestParam("projectName") String projectName) throws IOException, InterruptedException {
+        if(!nameService.verifyName(projectName)){
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+                    "error", "Project name is invalid."
+            ));
+        }
         deployService.dropProject(projectName);
+        return ResponseEntity.accepted().body(Map.of(
+                "projectName", projectName,
+                "status", "DROPPED"
+        ));
     }
 
     @GetMapping("/api/verifyname")
-    public boolean isNameAvailable(@RequestParam("name") String name){
+    public ResponseEntity<Map<String,String>> isNameAvailable(@RequestParam("name") String name){
         // if name is present in db, it is not available to claim.
-        return !nameService.verifyName(name);
+        boolean inDb = nameService.verifyName(name);
+        if(!inDb) return ResponseEntity.ok(Map.of(
+                "message","The Name is available to claim!"
+        ));
+        else return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+                "error", "The Name is already in use!"
+        ));
     }
 
     @GetMapping("/api/reservename")
-    public boolean reserveName(@RequestParam("name") String name){
-        return nameService.reserveName(name,userEmail);
+    public ResponseEntity<Map<String,String>> reserveName(@RequestParam("name") String name){
+        boolean reserved = nameService.reserveName(name,userEmail);
+        if(reserved) return ResponseEntity.ok(Map.of(
+                "message","Congrats! the name is yours."
+        ));
+        else return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
+                "error", "Someone reserved the name just a moment ago. Good Luck with other name!. If issue persists, contact admins"
+        ));
     }
 }
