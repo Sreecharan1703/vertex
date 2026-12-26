@@ -1,10 +1,8 @@
 package com.vertex.vertex.controller;
 
 import com.vertex.vertex.dto.DeployRequest;
-import com.vertex.vertex.dto.KeyValueItem;
 import com.vertex.vertex.dto.UserDetails;
 import com.vertex.vertex.entity.Users;
-import com.vertex.vertex.repository.UsersRepo;
 import com.vertex.vertex.service.DeployService;
 import com.vertex.vertex.service.NameService;
 import com.vertex.vertex.service.UsersService;
@@ -14,7 +12,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
-import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -22,13 +19,11 @@ public class MainController {
     private final DeployService deployService;
     private final NameService nameService;
     private final UsersService usersService;
-    private final UsersRepo usersRepo;
 
-    MainController(DeployService deployService, NameService nameService, UsersService usersService, UsersRepo usersRepo) {
+    MainController(DeployService deployService, NameService nameService, UsersService usersService) {
         this.deployService = deployService;
         this.nameService = nameService;
         this.usersService = usersService;
-        this.usersRepo = usersRepo;
     }
 
     // how to get this?
@@ -64,7 +59,7 @@ public class MainController {
                     "error", "Project name is invalid."
             ));
         }
-        deployService.dropProject(projectName);
+        deployService.dropProject(projectName,userEmail);
         return ResponseEntity.accepted().body(Map.of(
                 "projectName", projectName,
                 "status", "DROPPED"

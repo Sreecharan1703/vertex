@@ -19,4 +19,13 @@ public interface UsersRepo extends JpaRepository<Users,String> {
     @Query("UPDATE Users u SET u.noOfReservedProjectsNames = u.noOfReservedProjectsNames - 1 WHERE u.email = :email AND u.noOfReservedProjectsNames > 0")
     int decrementNameCount(@Param("email") String email);
 
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Transactional
+    @Query("UPDATE Users u SET u.noOfProjectsLive = COALESCE(u.noOfProjectsLive, 0) + 1 WHERE u.email = :email")
+    int incrementLiveProjectCount(@Param("email") String userEmail);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Transactional
+    @Query("UPDATE Users u SET u.noOfProjectsLive = COALESCE(u.noOfProjectsLive, 0) - 1 WHERE u.email = :email")
+    int decrementLiveProjectCount(@Param("email") String userEmail);
 }
