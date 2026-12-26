@@ -35,6 +35,15 @@ public class DockerFileService {
                 DockerfileFactory.forStack(techStack),
                 StandardCharsets.UTF_8
         );
+
+        Path dockerignore = normalizedDir.resolve(".dockerignore");
+        if (Files.notExists(dockerignore)) {
+            Files.writeString(
+                    dockerignore,
+                    ".git\nnode_modules\ndist\nbuild\ntarget\n",
+                    StandardCharsets.UTF_8
+            );
+        }
     }
 
     public static String toSafeId(String deploymentId) {

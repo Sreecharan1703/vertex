@@ -3,6 +3,7 @@ import java.io.IOException;
 import java.nio.file.*;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -35,15 +36,20 @@ public class FindRootFolder {
     }
 
     private static List<String> getMarkerFiles(String techStack) {
-        return switch (techStack) {
+        if (techStack == null || techStack.isBlank()) {
+            throw new IllegalArgumentException("techStack is required");
+        }
+
+        return switch (techStack.trim().toUpperCase(Locale.ROOT)) {
             case "SPRING_BOOT_MAVEN" -> List.of("pom.xml");
             case "SPRING_BOOT_GRADLE" -> List.of("build.gradle", "build.gradle.kts");
-            case "NODE", "EXPRESS", "REACT" -> List.of("package.json");
-            case "DJANGO" -> List.of("manage.py");
-            case "FLASK", "FASTAPI" -> List.of("requirements.txt", "pyproject.toml");
+            case "NODE", "EXPRESS", "NODE_EXPRESS", "REACT", "STATIC_VITE_REACT" -> List.of("package.json");
+            case "DJANGO", "PYTHON_DJANGO" -> List.of("manage.py");
+            case "FLASK", "FASTAPI", "PYTHON_FLASK", "PYTHON_FASTAPI" -> List.of("requirements.txt", "pyproject.toml");
             default -> throw new IllegalArgumentException("Unsupported techStack: " + techStack);
         };
     }
+
 
     private static boolean isNotInsideIgnoredDir(Path relativePath, Set<String> ignoredDirs) {
         for (Path part : relativePath) {

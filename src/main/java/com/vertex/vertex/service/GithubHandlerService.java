@@ -18,7 +18,7 @@ public class GithubHandlerService {
 
         try {
             ProcessBuilder pb = new ProcessBuilder(
-                    "git", "clone", repoUrl, targetDir.toString()
+                    "git", "clone", "--depth", "1", repoUrl, targetDir.toString()
             );
             pb.redirectErrorStream(true);
 

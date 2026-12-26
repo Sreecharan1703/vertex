@@ -43,6 +43,8 @@ public class DeployService {
             usersRepo.incrementLiveProjectCount(userEmail);
         }
         catch(Exception e){
+            e.printStackTrace();
+            // remove throwing and print log here to see what went wrong. now as i throw, spring has no where to throw it. as the methos is void.
             throw new RuntimeException("error while deploying. contact admins for support");
         }
     }
@@ -54,7 +56,7 @@ public class DeployService {
         // to get the actual path to place dockerfile
         Path projectRoot = FindRootFolder.resolveProjectRoot(targetDir, deployRequest.techStack());
 
-        if(!deployRequest.techStack().equals("docker")){
+        if(!deployRequest.techStack().equalsIgnoreCase("docker")){
             dockerService.makeDockerFile(deployRequest,projectRoot);
         }
         dockerService.runImage(deployRequest,projectRoot);
