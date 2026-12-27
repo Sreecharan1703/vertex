@@ -1,73 +1,56 @@
 package com.vertex.vertex.service;
 
-import com.vertex.vertex.dto.CommandResult;
 import com.vertex.vertex.dto.DeployRequest;
-import com.vertex.vertex.dto.LiveContainerDeployment;
 import com.vertex.vertex.helper.EnvListToMapConverter;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.*;
+import java.util.List;
+import java.util.Map;
 
 @Service
 public class DockerService {
-    private final DockerComposeService dockerComposeService;
     private final DockerFileService dockerFileService;
     private final NameService nameService;
-    DockerService(DockerComposeService dockerComposeService,DockerFileService dockerFileService,NameService nameService) {
-        this.dockerComposeService = dockerComposeService;
+
+    public DockerService(DockerFileService dockerFileService, NameService nameService) {
         this.dockerFileService = dockerFileService;
         this.nameService = nameService;
     }
 
     public void makeDockerFile(DeployRequest deployRequest, Path targetDir) throws IOException {
-        dockerFileService.makeDockerFile(deployRequest,targetDir);
+        dockerFileService.makeDockerFile(deployRequest, targetDir);
     }
 
-    public void runImage(DeployRequest deployRequest,Path targetDir) throws IOException, InterruptedException {
-        List<Path> composeFiles = dockerComposeService.findComposeFile(targetDir, 3);
+    public void runImage(DeployRequest deployRequest, Path targetDir) throws IOException, InterruptedException {
         Map<String, String> envMap = EnvListToMapConverter.toEnvMap(deployRequest.environmentVariables());
         String projectName = deployRequest.projectName();
         int allocatedPortNumber = nameService.getAllocatedPortNumber(projectName);
+        int containerPort = deployRequest.listeningPortNumber();
 
-        if (!composeFiles.isEmpty()) {
-            Path composeFilePath = dockerComposeService.selectComposeFile(targetDir, composeFiles);
-            Path overrideFile = dockerComposeService.writeComposePortOverride(targetDir, "app", 8080, allocatedPortNumber);
-
-            CommandResult up = dockerComposeService.runCompose(
-                    targetDir,
-                    composeFilePath,
-                    overrideFile,
-                    projectName,
-                    envMap,
-                    Duration.ofMinutes(5),
-                    "up", "--build", "--abort-on-container-exit"
-            );
-            if (up.exitCode() != 0) {
-                throw new IllegalStateException("Compose up failed:\n" + up.output());
-            }
+        List<Path> dockerfiles = dockerFileService.findDockerfiles(targetDir, 3);
+        if (dockerfiles.isEmpty()) {
+            throw new IllegalStateException("No Dockerfile found in " + targetDir);
         }
-        else{
-            List<Path> dockerfiles = dockerFileService.findDockerfiles(targetDir,3);
-            Path normalizedRoot = targetDir.toAbsolutePath().normalize();
-            Path dockerfileRel = dockerfiles.get(0);
-            Path dockerfileAbs = normalizedRoot.resolve(dockerfileRel).normalize();
-            Path contextDir = dockerfileRel.getParent() == null
-                    ? normalizedRoot
-                    : normalizedRoot.resolve(dockerfileRel.getParent()).normalize();
 
-            LiveContainerDeployment live = dockerFileService.deployLive(
-                    contextDir,
-                    dockerfileAbs,
-                    projectName,
-                    deployRequest.listeningPortNumber(),
-                    allocatedPortNumber,
-                    envMap,
-                    Duration.ofMinutes(5)
-            );
-        }
+        Path normalizedRoot = targetDir.toAbsolutePath().normalize();
+        Path dockerfileRel = dockerfiles.get(0);
+        Path dockerfileAbs = normalizedRoot.resolve(dockerfileRel).normalize();
+        Path contextDir = dockerfileRel.getParent() == null
+                ? normalizedRoot
+                : normalizedRoot.resolve(dockerfileRel.getParent()).normalize();
+
+        dockerFileService.deployLive(
+                contextDir,
+                dockerfileAbs,
+                projectName,
+                containerPort,
+                allocatedPortNumber,
+                envMap,
+                Duration.ofMinutes(5)
+        );
     }
 
     public void dropProject(String projectName) throws IOException, InterruptedException {
@@ -76,6 +59,5 @@ public class DockerService {
         String imageTag = "vertex-app:" + safeId;
 
         dockerFileService.stopDeployment(containerName, imageTag, true);
-        dockerComposeService.stopDeployment(safeId);
     }
 }

@@ -41,6 +41,7 @@ public class FindRootFolder {
         }
 
         return switch (techStack.trim().toUpperCase(Locale.ROOT)) {
+            case "DOCKER", "DOCKERFILE" -> List.of("Dockerfile");
             case "SPRING_BOOT_MAVEN" -> List.of("pom.xml");
             case "SPRING_BOOT_GRADLE" -> List.of("build.gradle", "build.gradle.kts");
             case "NODE", "EXPRESS", "NODE_EXPRESS", "REACT", "STATIC_VITE_REACT" -> List.of("package.json");
@@ -49,6 +50,8 @@ public class FindRootFolder {
             default -> throw new IllegalArgumentException("Unsupported techStack: " + techStack);
         };
     }
+
+
 
 
     private static boolean isNotInsideIgnoredDir(Path relativePath, Set<String> ignoredDirs) {

@@ -10,7 +10,11 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
 
 @Service
 public class DeployService {
@@ -49,19 +53,33 @@ public class DeployService {
         }
     }
 
-    public void implementProject(String userEmail,DeployRequest deployRequest) throws IOException, RuntimeException, InterruptedException {
-        cleanupService.resetFolder(targetDir);
-        githubHandlerService.cloneRepo(deployRequest.repoUrl(),githubtoken,targetDir);
+    public void implementProject(String userEmail, DeployRequest deployRequest)
+            throws IOException, InterruptedException {
 
-        // to get the actual path to place dockerfile
-        Path projectRoot = FindRootFolder.resolveProjectRoot(targetDir, deployRequest.techStack());
+        String safeId = DockerFileService.toSafeId(deployRequest.projectName());
+        Path workDir = targetDir.resolve(safeId + "-" + UUID.randomUUID());
 
-        if(!deployRequest.techStack().equalsIgnoreCase("docker")){
-            dockerService.makeDockerFile(deployRequest,projectRoot);
+        try {
+            Files.createDirectories(workDir);
+            githubHandlerService.cloneRepo(deployRequest.repoUrl(), githubtoken, workDir);
+
+            Path projectRoot = FindRootFolder.resolveProjectRoot(workDir, deployRequest.techStack());
+
+            String techStack = deployRequest.techStack() == null
+                    ? ""
+                    : deployRequest.techStack().trim().toUpperCase(Locale.ROOT);
+
+            boolean isCustomDocker = Set.of("DOCKER", "DOCKERFILE").contains(techStack);
+            if (!isCustomDocker) {
+                dockerService.makeDockerFile(deployRequest, projectRoot);
+            }
+
+            dockerService.runImage(deployRequest, projectRoot);
+        } finally {
+            cleanupService.resetFolder(targetDir);
         }
-        dockerService.runImage(deployRequest,projectRoot);
-        cleanupService.resetFolder(targetDir);
     }
+
 
     public void dropProject(String projectName,String userEmail) throws IOException, InterruptedException {
         dockerService.dropProject(projectName);
