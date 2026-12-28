@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vertex — IIIT Nagpur Student Deployment Platform</title>
+    <style>
+        :root {
+            --bg: #0b0f19;
+            --surface: #121826;
+            --surface-2: #192234;
+            --border: #263147;
+            --text: #eef2ff;
+            --muted: #9aa7c2;
+            --accent: #6366f1;
+            --accent-hover: #4f46e5;
+            --green: #22c55e;
+            --red: #ef4444;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: radial-gradient(circle at top center, #172038 0%, var(--bg) 55%);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        a { color: inherit; text-decoration: none; }
+        .container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+        /* Navbar */
+        header {
+            border-bottom: 1px solid var(--border);
+            background: rgba(11, 15, 25, 0.8);
+            backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 68px;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            font-size: 1.25rem;
+            letter-spacing: -0.02em;
+        }
+        .logo-badge {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #6366f1, #22d3ee);
+            display: grid;
+            place-items: center;
+            font-weight: 900;
+            color: #0b0f19;
+            font-size: 0.95rem;
+        }
+        .nav-links { display: flex; align-items: center; gap: 24px; color: var(--muted); font-size: 0.95rem; }
+        .nav-links a:hover { color: var(--text); }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+        .btn-outline { border-color: var(--border); background: var(--surface); color: var(--text); }
+        .btn-outline:hover { border-color: var(--accent); }
+
+        /* Alert banner for unauthorized email redirect */
+        .alert-banner {
+            display: none;
+            margin: 20px auto 0;
+            padding: 14px 18px;
+            border-radius: 10px;
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            color: #fecaca;
+            font-size: 0.95rem;
+        }
+        .alert-banner.show { display: block; }
+
+        /* Hero */
+        .hero {
+            text-align: center;
+            padding: 88px 0 64px;
+        }
+        .pill {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: #a5b4fc;
+            font-size: 0.82rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+        .hero h1 {
+            font-size: clamp(2.2rem, 5vw, 3.6rem);
+            line-height: 1.12;
+            letter-spacing: -0.03em;
+            max-width: 780px;
+            margin: 0 auto 18px;
+        }
+        .hero p {
+            color: var(--muted);
+            font-size: 1.1rem;
+            max-width: 620px;
+            margin: 0 auto 32px;
+        }
+        .hero-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+
+        /* Sections */
+        section { padding: 56px 0; }
+        .section-title { font-size: 1.65rem; margin-bottom: 10px; letter-spacing: -0.02em; }
+        .section-sub { color: var(--muted); margin-bottom: 28px; }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 18px;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 24px;
+        }
+        .step-num {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: rgba(99, 102, 241, 0.18);
+            color: #a5b4fc;
+            font-weight: 700;
+            display: grid;
+            place-items: center;
+            margin-bottom: 14px;
+        }
+        .card h3 { font-size: 1.08rem; margin-bottom: 8px; }
+        .card p { color: var(--muted); font-size: 0.93rem; }
+
+        .stack-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+        }
+        .stack-chip {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+            font-weight: 600;
+            font-size: 0.93rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .stack-chip span { color: var(--muted); font-size: 0.8rem; font-weight: 500; }
+
+        .rules-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 26px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+        }
+        .rules-box strong { display: block; margin-bottom: 6px; color: var(--text); }
+        .rules-box p { color: var(--muted); font-size: 0.92rem; }
+
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 28px 0;
+            margin-top: 40px;
+            color: var(--muted);
+            font-size: 0.88rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container nav">
+            <a href="/" class="logo">
+                <div class="logo-badge">V</div>
+                Vertex
+            </a>
+            <nav class="nav-links">
+                <a href="#how-it-works">How It Works</a>
+                <a href="#stacks">Tech Stacks</a>
+                <a href="#limits">Guidelines</a>
+                <a href="/dashboard.html" class="btn btn-primary">Get Started</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div id="authErrorBanner" class="alert-banner">
+            <strong>Access Denied:</strong> Please sign in with your official <code>@iiitn.ac.in</code> Google account (or an authorized admin email).
+        </div>
+
+        <section class="hero">
+            <div class="pill">Built for IIIT Nagpur Students</div>
+            <h1>Deploy GitHub projects in minutes with zero DevOps setup.</h1>
+            <p>
+                Reserve your project name, paste your GitHub repository URL, pick your tech stack
+                (or bring your own <code>Dockerfile</code>), and watch live container build logs stream right to your browser.
+            </p>
+            <div class="hero-actions">
+                <a href="/dashboard.html" class="btn btn-primary">Get Started with Google &rarr;</a>
+                <a href="#how-it-works" class="btn btn-outline">See How It Works</a>
+            </div>
+        </section>
+
+        <section id="how-it-works">
+            <h2 class="section-title">How Vertex Works</h2>
+            <p class="section-sub">From GitHub repository to a live containerized app in 3 steps.</p>
+            <div class="grid-3">
+                <div class="card">
+                    <div class="step-num">1</div>
+                    <h3>Sign In with IIITN Google</h3>
+                    <p>Click <strong>Get Started</strong> and authenticate with your <code>@iiitn.ac.in</code> email. Your Vertex account is initialized automatically.</p>
+                </div>
+                <div class="card">
+                    <div class="step-num">2</div>
+                    <h3>Reserve Project Names</h3>
+                    <p>Check name availability and claim up to <strong>3 unique project names</strong>. Each name maps to your hosted deployment.</p>
+                </div>
+                <div class="card">
+                    <div class="step-num">3</div>
+                    <h3>Deploy &amp; Stream Live Logs</h3>
+                    <p>Submit your GitHub repo URL, tech stack, listening port, and environment variables. Watch real-time Docker build logs until your URL goes live.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="stacks">
+            <h2 class="section-title">Supported Tech Stacks</h2>
+            <p class="section-sub">Use our auto-generated Docker templates or select Docker to build from your own <code>Dockerfile</code>.</p>
+            <div class="stack-grid">
+                <div class="stack-chip">Custom Dockerfile <span>DOCKER</span></div>
+                <div class="stack-chip">Spring Boot (Maven) <span>Java</span></div>
+                <div class="stack-chip">Spring Boot (Gradle) <span>Java</span></div>
+                <div class="stack-chip">Node.js / Express <span>JavaScript</span></div>
+                <div class="stack-chip">React / Vite <span>Static</span></div>
+                <div class="stack-chip">Python Django <span>Python</span></div>
+                <div class="stack-chip">Python Flask <span>Python</span></div>
+                <div class="stack-chip">Python FastAPI <span>Python</span></div>
+            </div>
+        </section>
+
+        <section id="limits">
+            <h2 class="section-title">Platform Guidelines &amp; Limits</h2>
+            <p class="section-sub">Fair resource allocation so every student project runs smoothly.</p>
+            <div class="rules-box">
+                <div>
+                    <strong>3 Reserved Names Default</strong>
+                    <p>Every student starts with 3 project name slots. Drop unused names anytime or contact the admins to request a higher limit.</p>
+                </div>
+                <div>
+                    <strong>Single-Container Deployments</strong>
+                    <p>Vertex runs standalone <code>Dockerfile</code> and managed-stack apps (512 MB RAM, 1 vCPU per container). Multi-container Compose setups are handled separately by the club.</p>
+                </div>
+                <div>
+                    <strong>Public or Accessible GitHub Repos</strong>
+                    <p>Provide a valid GitHub repository URL and the port your app listens on inside the container.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            Vertex Deployment Platform &bull; Need higher limits or support? Contact the Vertex Admins.
+        </div>
+    </footer>
+
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("error") === "unauthorized_email") {
+            document.getElementById("authErrorBanner").classList.add("show");
+        }
+    </script>
+</body>
+</html>

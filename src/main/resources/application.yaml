@@ -19,10 +19,6 @@ spring:
           google:
             client-id: ${GOOGLE_CLIENT_ID}
             client-secret: ${GOOGLE_CLIENT_SECRET}
-            authorization-grant-type: authorization_code
-            scope:
-              - email
-              - profile
         provider:
           google:
             authorization-uri: https://accounts.google.com/o/oauth2/auth
@@ -31,6 +27,10 @@ spring:
 
 github:
   token: ${GITHUB_TOKEN}
+
+vertex:
+  auth:
+    admin-emails: ${SPECIAL_ACCESS_EMAILS}
 
 
 

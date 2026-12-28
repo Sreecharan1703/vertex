@@ -1,6 +1,7 @@
 package com.vertex.vertex.service;
 
 import jakarta.annotation.PreDestroy;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -32,6 +33,7 @@ public class LogStreamService {
         SseEmitter emitter;
         boolean completed;
         String finalStatus;
+        Object result;
     }
 
     public void start(String safeId) {
@@ -70,6 +72,10 @@ public class LogStreamService {
     }
 
     public void complete(String safeId, String status) {
+        complete(safeId, status, null);
+    }
+
+    public void complete(String safeId, String status, Object result) {
         LogSession session = sessions.computeIfAbsent(safeId, k -> new LogSession());
         synchronized (session) {
             if (session.completed) {
@@ -77,9 +83,15 @@ public class LogStreamService {
             }
             session.completed = true;
             session.finalStatus = status;
+            session.result = result;
 
             if (session.emitter != null) {
                 try {
+                    if (result != null) {
+                        session.emitter.send(
+                                SseEmitter.event().name("result").data(result, MediaType.APPLICATION_JSON)
+                        );
+                    }
                     session.emitter.send(SseEmitter.event().name("status").data(status));
                     session.emitter.complete();
                 } catch (IOException | IllegalStateException ignored) {
@@ -91,6 +103,7 @@ public class LogStreamService {
 
         cleanupExecutor.schedule(() -> sessions.remove(safeId, session), 10, TimeUnit.MINUTES);
     }
+
 
     public SseEmitter subscribe(String safeId) {
         SseEmitter emitter = new SseEmitter(EMITTER_TIMEOUT_MS);
@@ -108,12 +121,16 @@ public class LogStreamService {
 
             if (session.completed) {
                 try {
+                    if (session.result != null) {
+                        emitter.send(SseEmitter.event().name("result").data(session.result, MediaType.APPLICATION_JSON));
+                    }
                     emitter.send(SseEmitter.event().name("status").data(session.finalStatus));
                 } catch (IOException | IllegalStateException ignored) {
                 }
                 emitter.complete();
                 return emitter;
             }
+
 
             if (session.emitter != null) {
                 try {

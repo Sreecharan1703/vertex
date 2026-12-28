@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard — Vertex</title>
+    <style>
+        :root {
+            --bg: #0b0f19;
+            --surface: #121826;
+            --surface-2: #192234;
+            --border: #263147;
+            --text: #eef2ff;
+            --muted: #9aa7c2;
+            --accent: #6366f1;
+            --accent-hover: #4f46e5;
+            --green: #22c55e;
+            --amber: #f59e0b;
+            --red: #ef4444;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+        .container { max-width: 1160px; margin: 0 auto; padding: 24px; }
+
+        /* Top bar */
+        header {
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+        .nav {
+            max-width: 1160px;
+            margin: 0 auto;
+            padding: 0 24px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            font-size: 1.15rem;
+            color: var(--text);
+            text-decoration: none;
+        }
+        .logo-badge {
+            width: 28px;
+            height: 28px;
+            border-radius: 7px;
+            background: linear-gradient(135deg, #6366f1, #22d3ee);
+            color: #0b0f19;
+            display: grid;
+            place-items: center;
+            font-weight: 900;
+        }
+        .user-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .quota-pill {
+            background: rgba(99, 102, 241, 0.16);
+            border: 1px solid rgba(99, 102, 241, 0.4);
+            color: #c7d2fe;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+        .user-email { color: var(--muted); font-size: 0.88rem; }
+
+        /* Buttons & Inputs */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 9px 15px;
+            border-radius: 9px;
+            font-weight: 600;
+            font-size: 0.88rem;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+        .btn-secondary { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+        .btn-secondary:hover:not(:disabled) { border-color: var(--accent); }
+        .btn-success { background: #16a34a; color: #fff; }
+        .btn-success:hover:not(:disabled) { background: #15803d; }
+        .btn-danger { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+        .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.28); }
+        .btn-sm { padding: 6px 11px; font-size: 0.8rem; }
+
+        label { display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+        input, select {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 0.92rem;
+            outline: none;
+        }
+        input:focus, select:focus { border-color: var(--accent); }
+        .hint { font-size: 0.78rem; color: var(--muted); margin-top: 5px; }
+
+        /* Layout */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 22px;
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .card-header h2 { font-size: 1.1rem; }
+        .form-group { margin-bottom: 14px; }
+        .inline-row { display: flex; gap: 10px; align-items: stretch; }
+        .inline-row input { flex: 1; }
+
+        /* Status Badges */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+        .badge-green { background: rgba(34, 197, 94, 0.16); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
+        .badge-amber { background: rgba(245, 158, 11, 0.16); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.35); }
+        .badge-red { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+        .badge-muted { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+
+        .verify-msg { margin-top: 10px; font-size: 0.88rem; min-height: 22px; }
+        .verify-msg.ok { color: #86efac; }
+        .verify-msg.err { color: #fca5a5; }
+
+        /* Env vars editor */
+        .env-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-bottom: 8px; }
+
+        /* Projects table */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); }
+        th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+        .actions-cell { display: flex; gap: 8px; flex-wrap: wrap; }
+        .live-link { color: #818cf8; font-weight: 600; text-decoration: none; }
+        .live-link:hover { text-decoration: underline; }
+        .empty-state { color: var(--muted); text-align: center; padding: 28px 12px; font-size: 0.92rem; }
+
+        /* Logs Terminal */
+        .logs-section { margin-top: 20px; }
+        .live-url-banner {
+            display: none;
+            margin-bottom: 14px;
+            padding: 14px 16px;
+            border-radius: 10px;
+            background: rgba(34, 197, 94, 0.12);
+            border: 1px solid rgba(34, 197, 94, 0.45);
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .live-url-banner.show { display: flex; }
+        .terminal {
+            background: #060911;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            height: 320px;
+            overflow-y: auto;
+            font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+            font-size: 0.82rem;
+            color: #d1d5db;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            padding: 12px 18px;
+            border-radius: 10px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-size: 0.9rem;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+            display: none;
+            z-index: 50;
+            max-width: 420px;
+        }
+        .toast.show { display: block; }
+        .toast.error { border-color: var(--red); color: #fecaca; }
+        .toast.success { border-color: var(--green); color: #bbf7d0; }
+    </style>
+</head>
+<body>
+<header>
+    <div class="nav">
+        <a href="/" class="logo">
+            <div class="logo-badge">V</div>
+            Vertex Dashboard
+        </a>
+        <div class="user-bar">
+            <span id="quotaPill" class="quota-pill">Names: — / 3</span>
+            <span id="userEmail" class="user-email">Loading account...</span>
+            <button class="btn btn-secondary btn-sm" onclick="logout()">Logout</button>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+    <div class="grid-2">
+        <!-- 1. Reserve Project Name -->
+        <section class="card">
+            <div class="card-header">
+                <h2>1. Reserve a Project Name</h2>
+                <span class="badge badge-muted">Domain Slug</span>
+            </div>
+            <div class="form-group">
+                <label for="nameInput">Project Name</label>
+                <div class="inline-row">
+                    <input
+                            id="nameInput"
+                            type="text"
+                            placeholder="e.g. campus-notes"
+                            autocomplete="off"
+                            oninput="onNameInputChange()"
+                    />
+                    <button id="verifyBtn" class="btn btn-secondary" onclick="verifyProjectName()">Check</button>
+                </div>
+                <div class="hint">Lowercase letters, numbers, hyphens, or underscores. Default limit: 3 names (contact admins for more).</div>
+                <div id="verifyMessage" class="verify-msg"></div>
+            </div>
+            <button id="claimBtn" class="btn btn-success" disabled onclick="claimProjectName()">
+                Claim This Name
+            </button>
+        </section>
+
+        <!-- 2. Deploy Project -->
+        <section class="card">
+            <div class="card-header">
+                <h2>2. Deploy a Project</h2>
+                <span class="badge badge-muted">GitHub &rarr; Docker</span>
+            </div>
+            <form id="deployForm" onsubmit="submitDeploy(event)">
+                <div class="form-group">
+                    <label for="projectSelect">Select Reserved Name</label>
+                    <select id="projectSelect" required>
+                        <option value="">-- Reserve a name first --</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="techStackSelect">Tech Stack</label>
+                    <select id="techStackSelect" required onchange="onStackChange()">
+                        <option value="DOCKER">Docker (Custom Dockerfile in Repo)</option>
+                        <option value="SPRING_BOOT_MAVEN">Spring Boot (Maven)</option>
+                        <option value="SPRING_BOOT_GRADLE">Spring Boot (Gradle)</option>
+                        <option value="NODE_EXPRESS">Node.js / Express</option>
+                        <option value="STATIC_VITE_REACT">React / Vite (Static)</option>
+                        <option value="PYTHON_DJANGO">Python (Django)</option>
+                        <option value="PYTHON_FLASK">Python (Flask)</option>
+                        <option value="PYTHON_FASTAPI">Python (FastAPI)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="repoUrlInput">GitHub Repository URL</label>
+                    <input
+                            id="repoUrlInput"
+                            type="url"
+                            placeholder="https://github.com/username/my-project"
+                            required
+                    />
+                </div>
+
+                <div class="form-group">
+                    <label for="portInput">Container Listening Port</label>
+                    <input
+                            id="portInput"
+                            type="number"
+                            min="1"
+                            max="65535"
+                            value="8080"
+                            required
+                    />
+                    <div id="portHint" class="hint">
+                        Port your Dockerfile's app listens on inside the container (e.g., 8080, 3000, or 80).
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                        <label style="margin:0;">Environment Variables (Optional)</label>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="addEnvRow()">+ Add Variable</button>
+                    </div>
+                    <div id="envContainer"></div>
+                </div>
+
+                <button id="deployBtn" type="submit" class="btn btn-primary" style="width:100%;">
+                    Deploy Project
+                </button>
+            </form>
+        </section>
+    </div>
+
+    <!-- 3. Reserved Names & Hosted Projects -->
+    <section class="card">
+        <div class="card-header">
+            <h2>My Reserved Names &amp; Deployments</h2>
+            <button class="btn btn-secondary btn-sm" onclick="refreshDashboard()">Refresh</button>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>Project Name</th>
+                    <th>Status</th>
+                    <th>Ports</th>
+                    <th>Live URL</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody id="projectsBody">
+                <tr><td colspan="5" class="empty-state">Loading your projects...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- 4. Live Build Logs (SSE) -->
+    <section class="card logs-section" id="logsCard">
+        <div class="card-header">
+            <div>
+                <h2 id="logsTitle">Live Build Logs</h2>
+                <div class="hint">Streams real-time Docker build &amp; startup logs via Server-Sent Events.</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+                <span id="logStatusBadge" class="badge badge-muted">IDLE</span>
+                <button class="btn btn-secondary btn-sm" onclick="clearLogs()">Clear</button>
+            </div>
+        </div>
+
+        <div id="liveUrlBanner" class="live-url-banner">
+            <div>
+                <strong>Deployment Live!</strong>
+                <div id="liveUrlDetails" class="hint" style="color:#d1fae5; margin-top:2px;"></div>
+            </div>
+            <a id="liveUrlAnchor" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-success btn-sm">
+                Open Hosted App &nearr;
+            </a>
+        </div>
+
+        <pre id="logTerminal" class="terminal">Select a project and click Deploy (or click "Logs" on any project) to watch live output...</pre>
+    </section>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+    // Adjust this one helper when you move from localhost to your college server / reverse proxy domain
+    function buildLiveUrl(projectName, hostPort) {
+        const host = window.location.hostname || "localhost";
+        return `http://${host}:${hostPort}`;
+        // Example for reverse proxy later: return `https://${projectName}.vertex.iiitn.ac.in`;
+    }
+
+    const DEFAULT_PORTS = {
+        DOCKER: { port: 8080, hint: "Port your Dockerfile's app listens on inside the container (e.g., 8080, 3000, or 80)." },
+        SPRING_BOOT_MAVEN: { port: 8080, hint: "Default Spring Boot port is 8080 (check server.port in application.properties)." },
+        SPRING_BOOT_GRADLE: { port: 8080, hint: "Default Spring Boot port is 8080 (check server.port in application.properties)." },
+        NODE_EXPRESS: { port: 3000, hint: "Port your Express app calls app.listen(...) on (commonly 3000 or 5000)." },
+        STATIC_VITE_REACT: { port: 80, hint: "Nginx serves Vite static builds on port 80 by default." },
+        PYTHON_DJANGO: { port: 8000, hint: "Default Django/Gunicorn port is 8000." },
+        PYTHON_FLASK: { port: 5000, hint: "Default Flask port is 5000." },
+        PYTHON_FASTAPI: { port: 8000, hint: "Default FastAPI/Uvicorn port is 8000." }
+    };
+
+    let verifiedName = null;
+    let currentEventSource = null;
+    let currentUser = null;
+
+    function escapeHtml(str) {
+        return String(str ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function showToast(message, type = "success") {
+        const el = document.getElementById("toast");
+        el.textContent = message;
+        el.className = `toast show ${type}`;
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.remove("show"), 4200);
+    }
+
+    async function parseJsonSafe(res) {
+        try { return await res.json(); } catch { return {}; }
+    }
+
+    // Initialize account & dashboard on load
+    async function initDashboard() {
+        try {
+            // 1. Fetch user profile first (also confirms authenticated session)
+            const meRes = await fetch("/api/me");
+            if (meRes.status === 401) {
+                window.location.href = "/oauth2/authorization/google";
+                return;
+            }
+            if (meRes.ok) {
+                currentUser = await meRes.json();
+                document.getElementById("userEmail").textContent = currentUser.email || "";
+                document.getElementById("quotaPill").textContent =
+                    `Names: ${currentUser.usedNames ?? 0} / ${currentUser.maxNames ?? 3}`;
+            }
+
+            // 2. Ensure user is registered in DB (ignores 403 "User already exists!")
+            await fetch("/api/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    email: currentUser?.email || "",
+                    name: currentUser?.name || ""
+                })
+            }).catch(() => {});
+
+            // 3. Load reserved names & live deployments
+            await loadProjects();
+        } catch (err) {
+            showToast("Could not load dashboard. Check if /api/me, /api/names, and /api/projects are running.", "error");
+        }
+    }
+
+    async function refreshDashboard() {
+        const meRes = await fetch("/api/me");
+        if (meRes.ok) {
+            currentUser = await meRes.json();
+            document.getElementById("userEmail").textContent = currentUser.email || "";
+            document.getElementById("quotaPill").textContent =
+                `Names: ${currentUser.usedNames ?? 0} / ${currentUser.maxNames ?? 3}`;
+        }
+        await loadProjects();
+    }
+
+    async function loadProjects() {
+        const tbody = document.getElementById("projectsBody");
+        const select = document.getElementById("projectSelect");
+
+        const [namesRes, projectsRes] = await Promise.all([
+            fetch("/api/names"),
+            fetch("/api/projects")
+        ]);
+
+        if (!namesRes.ok) {
+            tbody.innerHTML = `<tr><td colspan="5" class="empty-state">Failed to load reserved names (HTTP ${namesRes.status}).</td></tr>`;
+            return;
+        }
+
+        const rawNames = await namesRes.json();
+        const liveProjects = projectsRes.ok ? await projectsRes.json() : [];
+
+        // Supports both ["app1", "app2"] and [{ projectName: "app1" }, ...]
+        const reservedNames = (Array.isArray(rawNames) ? rawNames : [])
+            .map(item => typeof item === "string" ? item : (item.projectName || item.name || ""))
+            .filter(Boolean);
+
+        const liveByName = new Map();
+        if (Array.isArray(liveProjects)) {
+            liveProjects.forEach(p => {
+                if (p && p.projectName) {
+                    liveByName.set(p.projectName, p);
+                }
+            });
+        }
+
+        const maxNames = currentUser?.maxNames ?? 3;
+        document.getElementById("quotaPill").textContent = `Names: ${reservedNames.length} / ${maxNames}`;
+
+        const previousSelection = select.value;
+
+        if (reservedNames.length === 0) {
+            select.innerHTML = `<option value="">-- Reserve a name first --</option>`;
+            tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No reserved project names yet. Claim your first name above!</td></tr>`;
+            return;
+        }
+
+        select.innerHTML = reservedNames.map(name =>
+            `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`
+        ).join("");
+        if (previousSelection && reservedNames.includes(previousSelection)) {
+            select.value = previousSelection;
+        }
+
+        tbody.innerHTML = reservedNames.map(rawName => {
+            const name = escapeHtml(rawName);
+            const live = liveByName.get(rawName);
+            const isLive = Boolean(live && live.hostPort > 0);
+
+            const statusBadge = isLive
+                ? `<span class="badge badge-green">RUNNING</span>`
+                : `<span class="badge badge-muted">RESERVED</span>`;
+
+            const portsText = isLive
+                ? `${escapeHtml(live.hostPort)} &rarr; ${escapeHtml(live.containerPort)}`
+                : `<span style="color:var(--muted);">&mdash;</span>`;
+
+            const urlHtml = isLive
+                ? `<a class="live-link" href="${escapeHtml(buildLiveUrl(rawName, live.hostPort))}" target="_blank" rel="noopener noreferrer">${escapeHtml(buildLiveUrl(rawName, live.hostPort))}</a>`
+                : `<span style="color:var(--muted);">Not hosted yet</span>`;
+
+            return `
+                    <tr>
+                        <td><strong>${name}</strong></td>
+                        <td>${statusBadge}</td>
+                        <td>${portsText}</td>
+                        <td>${urlHtml}</td>
+                        <td>
+                            <div class="actions-cell">
+                                <button class="btn btn-secondary btn-sm" onclick="connectLogs('${name}')">Logs</button>
+                                <button class="btn btn-secondary btn-sm" ${isLive ? "" : "disabled"} onclick="dropProject('${name}')">Stop / Drop App</button>
+                                <button class="btn btn-danger btn-sm" onclick="dropName('${name}')">Delete Name</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+        }).join("");
+    }
+
+    // --- Name Verification & Claiming ---
+    function onNameInputChange() {
+        verifiedName = null;
+        document.getElementById("claimBtn").disabled = true;
+        document.getElementById("verifyMessage").textContent = "";
+        document.getElementById("verifyMessage").className = "verify-msg";
+    }
+
+    async function verifyProjectName() {
+        const raw = document.getElementById("nameInput").value.trim().toLowerCase();
+        const msgEl = document.getElementById("verifyMessage");
+
+        if (!raw || !/^[a-z0-9_-]+$/.test(raw)) {
+            msgEl.textContent = "Use only lowercase letters, numbers, hyphens (-), or underscores (_).";
+            msgEl.className = "verify-msg err";
+            return;
+        }
+
+        document.getElementById("nameInput").value = raw;
+        const res = await fetch(`/api/verifyname?projectName=${encodeURIComponent(raw)}`);
+        const data = await parseJsonSafe(res);
+
+        if (res.ok) {
+            verifiedName = raw;
+            msgEl.textContent = data.message || "Name is available!";
+            msgEl.className = "verify-msg ok";
+            document.getElementById("claimBtn").disabled = false;
+        } else {
+            verifiedName = null;
+            msgEl.textContent = data.error || "Name is already in use.";
+            msgEl.className = "verify-msg err";
+            document.getElementById("claimBtn").disabled = true;
+        }
+    }
+
+    async function claimProjectName() {
+        if (!verifiedName) return;
+        const btn = document.getElementById("claimBtn");
+        btn.disabled = true;
+
+        const res = await fetch(`/api/reservename?projectName=${encodeURIComponent(verifiedName)}`);
+        const data = await parseJsonSafe(res);
+
+        if (res.ok) {
+            showToast(data.message || `Claimed "${verifiedName}"!`, "success");
+            document.getElementById("nameInput").value = "";
+            onNameInputChange();
+            await refreshDashboard();
+        } else {
+            showToast(data.error || "Could not claim name.", "error");
+            btn.disabled = false;
+        }
+    }
+
+    // --- Tech Stack & Env Vars ---
+    function onStackChange() {
+        const stack = document.getElementById("techStackSelect").value;
+        const cfg = DEFAULT_PORTS[stack] || DEFAULT_PORTS.DOCKER;
+        document.getElementById("portInput").value = cfg.port;
+        document.getElementById("portHint").textContent = cfg.hint;
+    }
+
+    function addEnvRow(k = "", v = "") {
+        const row = document.createElement("div");
+        row.className = "env-row";
+        row.innerHTML = `
+                <input type="text" class="env-key" placeholder="KEY" value="${escapeHtml(k)}" />
+                <input type="text" class="env-val" placeholder="VALUE" value="${escapeHtml(v)}" />
+                <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">&times;</button>
+            `;
+        document.getElementById("envContainer").appendChild(row);
+    }
+
+    function collectEnvVars() {
+        const rows = document.querySelectorAll("#envContainer .env-row");
+        const list = [];
+        rows.forEach(row => {
+            const key = row.querySelector(".env-key").value.trim();
+            const value = row.querySelector(".env-val").value;
+            if (key) {
+                list.push({ key, value });
+            }
+        });
+        return list;
+    }
+
+    // --- Deploy & SSE Logs ---
+    async function submitDeploy(event) {
+        event.preventDefault();
+        const projectName = document.getElementById("projectSelect").value;
+        if (!projectName) {
+            showToast("Reserve a project name before deploying.", "error");
+            return;
+        }
+
+        const payload = {
+            projectName,
+            techStack: document.getElementById("techStackSelect").value,
+            repoUrl: document.getElementById("repoUrlInput").value.trim(),
+            listeningPortNumber: parseInt(document.getElementById("portInput").value, 10),
+            environmentVariables: collectEnvVars()
+        };
+
+        const btn = document.getElementById("deployBtn");
+        btn.disabled = true;
+        btn.textContent = "Queueing Deployment...";
+
+        try {
+            const res = await fetch("/api/deploy", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await parseJsonSafe(res);
+
+            if (!res.ok) {
+                showToast(data.error || "Deployment failed to queue.", "error");
+                return;
+            }
+
+            showToast(`Deployment queued for "${projectName}"!`, "success");
+            connectLogs(projectName);
+            document.getElementById("logsCard").scrollIntoView({ behavior: "smooth" });
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Deploy Project";
+        }
+    }
+
+    function setLogStatus(text, styleClass) {
+        const badge = document.getElementById("logStatusBadge");
+        badge.textContent = text;
+        badge.className = `badge ${styleClass}`;
+    }
+
+    function clearLogs() {
+        document.getElementById("logTerminal").textContent = "";
+        document.getElementById("liveUrlBanner").classList.remove("show");
+    }
+
+    function connectLogs(projectName) {
+        if (currentEventSource) {
+            currentEventSource.close();
+            currentEventSource = null;
+        }
+
+        const terminal = document.getElementById("logTerminal");
+        const banner = document.getElementById("liveUrlBanner");
+        banner.classList.remove("show");
+        terminal.textContent = `[vertex] Connecting to log stream for "${projectName}"...\n`;
+        document.getElementById("logsTitle").textContent = `Live Build Logs — ${projectName}`;
+        setLogStatus("STREAMING", "badge-amber");
+
+        const es = new EventSource(`/api/deploy/${encodeURIComponent(projectName)}/logs`);
+        currentEventSource = es;
+
+        es.addEventListener("log", (e) => {
+            terminal.textContent += e.data + "\n";
+            terminal.scrollTop = terminal.scrollHeight;
+        });
+
+        es.addEventListener("result", (e) => {
+            try {
+                const deployment = JSON.parse(e.data);
+                const url = buildLiveUrl(deployment.deploymentId || projectName, deployment.hostPort);
+                document.getElementById("liveUrlDetails").textContent =
+                    `Container ${deployment.containerName} running on port ${deployment.hostPort} -> ${deployment.containerPort}`;
+                document.getElementById("liveUrlAnchor").href = url;
+                banner.classList.add("show");
+            } catch {}
+        });
+
+        es.addEventListener("status", (e) => {
+            const status = e.data;
+            const isOk = status === "DEPLOY_SUCCESS";
+            setLogStatus(status, isOk ? "badge-green" : "badge-red");
+            terminal.textContent += `\n[vertex] Stream finished with status: ${status}\n`;
+            terminal.scrollTop = terminal.scrollHeight;
+            es.close();
+            currentEventSource = null;
+            refreshDashboard();
+        });
+
+        es.onerror = () => {
+            if (es.readyState === EventSource.CLOSED) return;
+            setLogStatus("DISCONNECTED", "badge-red");
+            es.close();
+            currentEventSource = null;
+        };
+    }
+
+    // --- Drop Deployment / Drop Name / Logout ---
+    async function dropProject(projectName) {
+        if (!confirm(`Stop and remove the running container for "${projectName}"? Your reserved name will be kept.`)) {
+            return;
+        }
+        const res = await fetch(`/api/drop?projectName=${encodeURIComponent(projectName)}`, {
+            method: "POST"
+        });
+        const data = await parseJsonSafe(res);
+        if (res.ok) {
+            showToast(`Dropped deployment for "${projectName}".`, "success");
+            await refreshDashboard();
+        } else {
+            showToast(data.error || "Could not drop project.", "error");
+        }
+    }
+
+    async function dropName(projectName) {
+        if (!confirm(`Permanently delete the reserved name "${projectName}" (and free up 1 slot)?`)) {
+            return;
+        }
+        const res = await fetch(`/api/dropname?projectName=${encodeURIComponent(projectName)}`);
+        const data = await parseJsonSafe(res);
+        if (res.ok) {
+            showToast(data.message || `Deleted "${projectName}".`, "success");
+            await refreshDashboard();
+        } else {
+            showToast(data.error || "Could not delete project name.", "error");
+        }
+    }
+
+    async function logout() {
+        await fetch("/logout", { method: "POST" });
+        window.location.href = "/";
+    }
+
+    initDashboard();
+</script>
+</body>
+</html>

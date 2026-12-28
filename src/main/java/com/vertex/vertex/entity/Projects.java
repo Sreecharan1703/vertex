@@ -22,5 +22,8 @@ public class Projects {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "json")
     List<KeyValueItem> environmentVariables;
-    //stats
+
+    int hostPort;
+    int containerPort;
+    String deploymentId;
 }

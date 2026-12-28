@@ -11,6 +11,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -19,7 +22,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class NameService {
     private final ProjectNamesRepo projectNamesRepo;
     private final UsersRepo  usersRepo;
-    NameService(ProjectNamesRepo projectNamesRepo,UsersRepo usersRepo) {
+
+    NameService(ProjectNamesRepo projectNamesRepo, UsersRepo usersRepo) {
         this.projectNamesRepo = projectNamesRepo;
         this.usersRepo = usersRepo;
     }
@@ -66,7 +70,7 @@ public class NameService {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public boolean dropProjectName(String projectName, String email) {
+    public boolean dropProjectName(String projectName, String email){
         Optional<ProjectNames> obj = projectNamesRepo.findById(projectName);
         if (obj.isEmpty()) {
             return false;
@@ -84,4 +88,22 @@ public class NameService {
         return true;
     }
 
+
+    public boolean isCorrectUser(String projectName,String email){
+        Optional<ProjectNames> obj = projectNamesRepo.findById(projectName);
+        if(obj.isPresent()){
+            ProjectNames projectNames = obj.get();
+            return projectNames.getEmail().equals(email);
+        }
+        else throw new RuntimeException("Something went wrong! contact admins for support");
+    }
+
+    public List<String> getReservedNames(String email){
+        List<ProjectNames> projectNamesList = projectNamesRepo.findByEmail(email);
+        List<String> reservedNames = new ArrayList<>();
+        for(ProjectNames projectNames : projectNamesList){
+            reservedNames.add(projectNames.getProjectName());
+        }
+        return reservedNames;
+    }
 }

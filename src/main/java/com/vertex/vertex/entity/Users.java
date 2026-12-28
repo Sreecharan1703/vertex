@@ -20,9 +20,9 @@ public class Users {
     int noOfReservedProjectsNames;
     int limitOfProjectNames;
 
-    public Users(UserDetails userDetails){
-        this.email = userDetails.email();
-        this.userName = userDetails.userName();
+    public Users(String email,String userName){
+        this.email = email;
+        this.userName = userName;
         this.noOfProjectsLive = 0;
         this.noOfReservedProjectsNames = 0;
         this.limitOfProjectNames = 3;

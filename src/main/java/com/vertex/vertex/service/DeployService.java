@@ -1,6 +1,7 @@
 package com.vertex.vertex.service;
 
 import com.vertex.vertex.dto.DeployRequest;
+import com.vertex.vertex.dto.LiveContainerDeployment;
 import com.vertex.vertex.entity.Projects;
 import com.vertex.vertex.helper.FindRootFolder;
 import com.vertex.vertex.repository.ProjectsRepo;
@@ -44,8 +45,8 @@ public class DeployService {
     @Async("deployExecutor")
     public void deployProject(String userEmail,DeployRequest deployRequest) throws IOException, InterruptedException {
         try{
-            implementProject(userEmail,deployRequest);
-            Projects projects = new Projects(deployRequest.projectName(), userEmail,deployRequest.environmentVariables());
+            LiveContainerDeployment liveContainerDeployment = implementProject(userEmail,deployRequest);
+            Projects projects = new Projects(deployRequest.projectName(), userEmail,deployRequest.environmentVariables(),liveContainerDeployment.hostPort(),liveContainerDeployment.containerPort(),liveContainerDeployment.deploymentId());
             projectsRepo.save(projects);
             usersRepo.incrementLiveProjectCount(userEmail);
         }
@@ -55,7 +56,7 @@ public class DeployService {
         }
     }
 
-    public void implementProject(String userEmail, DeployRequest deployRequest)
+    public LiveContainerDeployment implementProject(String userEmail, DeployRequest deployRequest)
             throws IOException, InterruptedException {
 
         String safeId = DockerFileService.toSafeId(deployRequest.projectName());
@@ -75,8 +76,7 @@ public class DeployService {
             if (!isCustomDocker) {
                 dockerService.makeDockerFile(deployRequest, projectRoot);
             }
-
-            dockerService.runImage(deployRequest, projectRoot);
+            return dockerService.runImage(deployRequest, projectRoot);
         } finally {
             cleanupService.resetFolder(targetDir);
         }

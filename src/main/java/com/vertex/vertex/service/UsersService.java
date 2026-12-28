@@ -4,6 +4,8 @@ import com.vertex.vertex.entity.Users;
 import com.vertex.vertex.repository.UsersRepo;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
+
 @Service
 public class UsersService {
    private final UsersRepo usersRepo;
@@ -24,4 +26,20 @@ public class UsersService {
            return false;
        }
    }
+
+    public int countUsedNames(String email){
+        Optional<Users> user =  usersRepo.findById(email);
+        if(user.isPresent()){
+            return user.get().getNoOfReservedProjectsNames();
+        }
+        else throw new RuntimeException("No Such User Exists");
+    }
+
+    public int getMaxNamesLimit(String email){
+        Optional<Users> user =  usersRepo.findById(email);
+        if(user.isPresent()){
+            return user.get().getLimitOfProjectNames();
+        }
+        else throw new RuntimeException("No Such User Exists");
+    }
 }

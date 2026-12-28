@@ -1,6 +1,7 @@
 package com.vertex.vertex.service;
 
 import com.vertex.vertex.dto.DeployRequest;
+import com.vertex.vertex.dto.LiveContainerDeployment;
 import com.vertex.vertex.helper.EnvListToMapConverter;
 import org.springframework.stereotype.Service;
 
@@ -24,7 +25,7 @@ public class DockerService {
         dockerFileService.makeDockerFile(deployRequest, targetDir);
     }
 
-    public void runImage(DeployRequest deployRequest, Path targetDir) throws IOException, InterruptedException {
+    public LiveContainerDeployment runImage(DeployRequest deployRequest, Path targetDir) throws IOException, InterruptedException {
         Map<String, String> envMap = EnvListToMapConverter.toEnvMap(deployRequest.environmentVariables());
         String projectName = deployRequest.projectName();
         int allocatedPortNumber = nameService.getAllocatedPortNumber(projectName);
@@ -42,7 +43,7 @@ public class DockerService {
                 ? normalizedRoot
                 : normalizedRoot.resolve(dockerfileRel.getParent()).normalize();
 
-        dockerFileService.deployLive(
+        return dockerFileService.deployLive(
                 contextDir,
                 dockerfileAbs,
                 projectName,
