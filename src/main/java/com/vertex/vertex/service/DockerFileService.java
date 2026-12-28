@@ -20,9 +20,16 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 @Service
 public class DockerFileService {
+
+    private final LogStreamService logStreamService;
+
+    public DockerFileService(LogStreamService logStreamService) {
+        this.logStreamService = logStreamService;
+    }
 
     public void makeDockerFile(DeployRequest deployRequest, Path targetDir) throws IOException {
         String techStack = deployRequest.techStack();
@@ -36,7 +43,11 @@ public class DockerFileService {
                 StandardCharsets.UTF_8
         );
 
-        Path dockerignore = normalizedDir.resolve(".dockerignore");
+        ensureDockerignore(normalizedDir);
+    }
+
+    private void ensureDockerignore(Path dir) throws IOException {
+        Path dockerignore = dir.resolve(".dockerignore");
         if (Files.notExists(dockerignore)) {
             Files.writeString(
                     dockerignore,
@@ -91,12 +102,26 @@ public class DockerFileService {
             String imageTag,
             Duration timeout
     ) throws IOException, InterruptedException {
+        return buildImage(contextDir, dockerfileAbs, imageTag, timeout, null);
+    }
+
+    public CommandResult buildImage(
+            Path contextDir,
+            Path dockerfileAbs,
+            String imageTag,
+            Duration timeout,
+            Consumer<String> onLine
+    ) throws IOException, InterruptedException {
 
         Path normalizedContext = contextDir.toAbsolutePath().normalize();
         Path normalizedDockerfile = dockerfileAbs.toAbsolutePath().normalize();
 
+        // Also speeds up custom-Dockerfile repos where makeDockerFile() wasn't called
+        ensureDockerignore(normalizedContext);
+
         ProcessBuilder pb = new ProcessBuilder(
                 "docker", "build",
+                "--progress=plain",
                 "-t", imageTag,
                 "-f", normalizedDockerfile.toString(),
                 normalizedContext.toString()
@@ -104,7 +129,7 @@ public class DockerFileService {
         pb.directory(normalizedContext.toFile());
         pb.redirectErrorStream(true);
 
-        return runProcess(pb, timeout, "docker build");
+        return runProcess(pb, timeout, "docker build", onLine);
     }
 
     public CommandResult runDetached(
@@ -115,6 +140,19 @@ public class DockerFileService {
             int containerPort,
             Map<String, String> envVars,
             Duration timeout
+    ) throws IOException, InterruptedException {
+        return runDetached(workDir, containerName, imageTag, hostPort, containerPort, envVars, timeout, null);
+    }
+
+    public CommandResult runDetached(
+            Path workDir,
+            String containerName,
+            String imageTag,
+            int hostPort,
+            int containerPort,
+            Map<String, String> envVars,
+            Duration timeout,
+            Consumer<String> onLine
     ) throws IOException, InterruptedException {
 
         Path normalizedWorkDir = workDir.toAbsolutePath().normalize();
@@ -149,7 +187,7 @@ public class DockerFileService {
         pb.directory(normalizedWorkDir.toFile());
         pb.redirectErrorStream(true);
 
-        return runProcess(pb, timeout, "docker run");
+        return runProcess(pb, timeout, "docker run", onLine);
     }
 
     public CommandResult removeContainer(String containerName, Duration timeout)
@@ -181,30 +219,48 @@ public class DockerFileService {
         String safeId = toSafeId(deploymentId);
         String imageTag = "vertex-app:" + safeId;
         String containerName = "vertex-run-" + safeId;
+        Consumer<String> onLine = line -> logStreamService.sendLog(safeId, line);
 
-        CommandResult buildRes = buildImage(contextDir, dockerfileAbs, imageTag, buildTimeout);
-        if (buildRes.exitCode() != 0) {
-            throw new IllegalStateException("Docker build failed:\n" + buildRes.output());
-        }
+        try {
+            logStreamService.sendLog(safeId, "[vertex] Building image " + imageTag + "...");
 
-        // Replace any previous container for this deployment before re-launching.
-        removeContainer(containerName, Duration.ofSeconds(30));
+            CommandResult buildRes = buildImage(contextDir, dockerfileAbs, imageTag, buildTimeout, onLine);
+            if (buildRes.exitCode() != 0) {
+                logStreamService.sendLog(safeId, "[vertex] Docker build failed (exit code " + buildRes.exitCode() + ").");
+                logStreamService.complete(safeId, "BUILD_FAILED");
+                throw new IllegalStateException("Docker build failed:\n" + buildRes.output());
+            }
 
-        CommandResult runRes = runDetached(
-                contextDir,
-                containerName,
-                imageTag,
-                hostPort,
-                containerPort,
-                envVars,
-                Duration.ofSeconds(60)
-        );
-        if (runRes.exitCode() != 0) {
+            logStreamService.sendLog(safeId, "[vertex] Build succeeded. Starting container...");
+
+            // Replace any previous container for this deployment before re-launching.
             removeContainer(containerName, Duration.ofSeconds(30));
-            throw new IllegalStateException("Docker run failed:\n" + runRes.output());
-        }
 
-        return new LiveContainerDeployment(deploymentId, containerName, imageTag, hostPort, containerPort);
+            CommandResult runRes = runDetached(
+                    contextDir,
+                    containerName,
+                    imageTag,
+                    hostPort,
+                    containerPort,
+                    envVars,
+                    Duration.ofSeconds(60),
+                    onLine
+            );
+            if (runRes.exitCode() != 0) {
+                removeContainer(containerName, Duration.ofSeconds(30));
+                logStreamService.sendLog(safeId, "[vertex] Container failed to start (exit code " + runRes.exitCode() + ").");
+                logStreamService.complete(safeId, "RUN_FAILED");
+                throw new IllegalStateException("Docker run failed:\n" + runRes.output());
+            }
+
+            logStreamService.sendLog(safeId, "[vertex] Deployed on host port " + hostPort + " -> container port " + containerPort);
+            logStreamService.complete(safeId, "DEPLOY_SUCCESS");
+
+            return new LiveContainerDeployment(deploymentId, containerName, imageTag, hostPort, containerPort);
+        } finally {
+            // Safe no-op if BUILD_FAILED, RUN_FAILED, or DEPLOY_SUCCESS was already sent
+            logStreamService.complete(safeId, "DEPLOY_FAILED");
+        }
     }
 
     public void stopDeployment(String containerName, String imageTag, boolean removeImage)
@@ -225,7 +281,13 @@ public class DockerFileService {
 
     private CommandResult runProcess(ProcessBuilder pb, Duration timeout, String label)
             throws IOException, InterruptedException {
+        return runProcess(pb, timeout, label, null);
+    }
 
+    private CommandResult runProcess(ProcessBuilder pb, Duration timeout, String label, Consumer<String> onLine)
+            throws IOException, InterruptedException {
+
+        pb.redirectErrorStream(true);
         Process process = pb.start();
         StringBuffer output = new StringBuffer();
 
@@ -238,6 +300,14 @@ public class DockerFileService {
                         output.append('\n');
                     }
                     output.append(line);
+
+                    if (onLine != null) {
+                        try {
+                            onLine.accept(line);
+                        } catch (Exception ignored) {
+                            // Never let a disconnected browser tab kill the Docker build
+                        }
+                    }
                 }
             } catch (IOException ignored) {
                 // Stream closes when process exits or is destroyed on timeout
@@ -250,7 +320,14 @@ public class DockerFileService {
         if (!finished) {
             process.destroyForcibly();
             outputReader.join(2000);
-            return new CommandResult(-1, output + "\n[TIMEOUT] " + label + " exceeded " + timeout);
+            String timeoutMsg = "[TIMEOUT] " + label + " exceeded " + timeout;
+            if (onLine != null) {
+                try {
+                    onLine.accept(timeoutMsg);
+                } catch (Exception ignored) {
+                }
+            }
+            return new CommandResult(-1, output + "\n" + timeoutMsg);
         }
 
         outputReader.join(2000);

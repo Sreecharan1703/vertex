@@ -8,6 +8,7 @@ import com.vertex.vertex.repository.UsersRepo;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -23,18 +24,20 @@ public class DeployService {
     private final DockerService dockerService;
     private final ProjectsRepo projectsRepo;
     private final UsersRepo usersRepo;
+    private final LogStreamService logStreamService;
 
     @Value("${github.token}")
     private String githubtoken;
     private final Path targetDir;
 
-    DeployService(GithubHandlerService githubHandlerService, CleanupService cleanupService, DockerService dockerService, ProjectsRepo  projectsRepo, UsersRepo usersRepo) {
+    DeployService(GithubHandlerService githubHandlerService, CleanupService cleanupService, DockerService dockerService, ProjectsRepo  projectsRepo, UsersRepo usersRepo, LogStreamService logStreamService) {
         this.githubHandlerService = githubHandlerService;
         this.cleanupService = cleanupService;
         this.dockerService = dockerService;
         this.projectsRepo = projectsRepo;
         targetDir = Path.of("userproject").toAbsolutePath().normalize();
         this.usersRepo = usersRepo;
+        this.logStreamService = logStreamService;
     }
 
 
@@ -47,7 +50,6 @@ public class DeployService {
             usersRepo.incrementLiveProjectCount(userEmail);
         }
         catch(Exception e){
-            e.printStackTrace();
             // remove throwing and print log here to see what went wrong. now as i throw, spring has no where to throw it. as the methos is void.
             throw new RuntimeException("error while deploying. contact admins for support");
         }
@@ -85,5 +87,10 @@ public class DeployService {
         dockerService.dropProject(projectName);
         projectsRepo.deleteById(projectName);
         usersRepo.decrementLiveProjectCount(userEmail);
+    }
+
+    public SseEmitter stream(String projectName){
+        String safeId = DockerFileService.toSafeId(projectName);
+        return logStreamService.subscribe(safeId);
     }
 }

@@ -8,10 +8,13 @@ import com.vertex.vertex.service.NameService;
 import com.vertex.vertex.service.UsersService;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
+import java.security.Principal;
 import java.util.Map;
 
 @RestController
@@ -26,7 +29,7 @@ public class MainController {
         this.usersService = usersService;
     }
 
-    // how to get this?
+    // i will get this later after attaching spring security.
     String userEmail = "admin@gmail.com";
 
     @PostMapping("/api/deploy")
@@ -125,5 +128,12 @@ public class MainController {
         return ResponseEntity.ok(Map.of(
                 "message","User has been successfully registered!"
         ));
+    }
+
+
+    @GetMapping(value = "/api/deploy/{projectName}/logs", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter streamLogs(@PathVariable String projectName) {
+        // Verify principal.getName() owns projectName before subscribing
+        return deployService.stream(projectName);
     }
 }
